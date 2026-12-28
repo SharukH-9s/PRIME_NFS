@@ -99,6 +99,12 @@
     opacity: 1;
   }
 
+  /* Hide Edge/Windows native password reveal icon so custom toggle never duplicates */
+  input[type="password"]::-ms-reveal,
+  input[type="password"]::-ms-clear {
+    display: none;
+  }
+
   p,
   blockquote {
     text-wrap: pretty;
