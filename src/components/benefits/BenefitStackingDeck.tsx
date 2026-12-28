@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { motion } from 'framer-motion';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { ArrowRight } from 'lucide-react';
@@ -66,7 +65,7 @@ export function BenefitStackingDeck({
   const suppressSnapUntilRef = useRef<number>(0);
 
   const indexNums = lang === 'bn' ? INDEX_NUMS_BN : INDEX_NUMS_EN;
-  const usePinnedDesktop = isDesktop && !reducedMotion;
+  const usePinnedStage = !reducedMotion;
 
   useEffect(() => {
     const mq = window.matchMedia('(min-width: 1024px)');
@@ -79,7 +78,7 @@ export function BenefitStackingDeck({
   // Jump cleanly to any folio's exact ScrollTrigger progress (zero scroll-trapping)
   const jumpToFolio = useCallback(
     (idx: number) => {
-      if (usePinnedDesktop && scrollTriggerRef.current) {
+      if (usePinnedStage && scrollTriggerRef.current) {
         const st = scrollTriggerRef.current;
         const totalSteps = Math.max(1, cards.length - 1);
         const targetP =
@@ -98,13 +97,12 @@ export function BenefitStackingDeck({
         scrollToY(top, { duration: 0.6 });
       }
     },
-    [cards.length, usePinnedDesktop],
+    [cards.length, usePinnedStage],
   );
 
-  // Desktop Pinned Stage: full section reveals completely still at p=0,
-  // then further scrolling smoothly stacks cards 02 -> 07 with 1:1 Lenis coupling.
+  // Unified Pinned Stage (Desktop + Phone): header holds under navbar while cards 02 -> 07 slide upward
   useEffect(() => {
-    if (!usePinnedDesktop) {
+    if (!usePinnedStage) {
       scrollTriggerRef.current = null;
       folioRefs.current.forEach((el) => {
         if (el) {
@@ -128,6 +126,10 @@ export function BenefitStackingDeck({
 
     const total = cards.length;
     const totalSteps = Math.max(1, total - 1);
+    const stepLipPx = isDesktop ? STEP_LIP_PX : 9;
+    const waitGapPx = isDesktop ? WAIT_GAP_PX : 276;
+    const maxWaitY = isDesktop ? 324 : 332;
+    const entryExtraY = isDesktop ? 190 : 150;
 
     const applyProgress = (rawP: number) => {
       const p = clamp01(rawP);
@@ -158,23 +160,23 @@ export function BenefitStackingDeck({
         }
 
         const clampedDepth = Math.min(depth, 5);
-        const tuckScale = 1 - clampedDepth * 0.022; // Vivid 1.000 -> 0.890 recession
+        const tuckScale = 1 - clampedDepth * (isDesktop ? 0.022 : 0.018);
         // Subtle 3.5px magnetic cushion recoil as the incoming folio above seats into place
         const nextRise = i + 1 < total ? rises[i + 1] : 0;
         const seatPulse =
           nextRise > 0.74
             ? Math.sin(clamp01((nextRise - 0.74) / 0.26) * Math.PI) * 3.5
             : 0;
-        const tuckShiftY = -clampedDepth * 3 + seatPulse;
+        const tuckShiftY = -clampedDepth * (isDesktop ? 3 : 2.2) + seatPulse;
         const tuckTiltX = -clampedDepth * 0.9;
-        const stackY = i * STEP_LIP_PX;
+        const stackY = i * stepLipPx;
 
         if (i === 0) {
           folioEl.style.transform = `translate3d(0, ${(stackY + tuckShiftY).toFixed(2)}px, 0) scale(${tuckScale.toFixed(4)}) rotateX(${tuckTiltX.toFixed(2)}deg)`;
           folioEl.style.opacity = '1';
           folioEl.style.pointerEvents = 'auto';
         } else {
-          const waitY = Math.min(324, (i - 1) * STEP_LIP_PX + WAIT_GAP_PX);
+          const waitY = Math.min(maxWaitY, (i - 1) * stepLipPx + waitGapPx);
           const rise = rises[i];
           const riseMag = magneticRise(rise);
           // Incoming folio accelerates upward via magnetic S-curve from 3D pitch (8.5deg -> 0deg)
@@ -195,7 +197,7 @@ export function BenefitStackingDeck({
             // Cards 03..07 smoothly enter the waiting slot as the preceding card rises onto the stack
             const appear = clamp01(deckProgress - (i - 2));
             const appearEased = easeOutCubic(appear);
-            const entryStartY = waitY + 190;
+            const entryStartY = waitY + entryExtraY;
             const currentWaitY = entryStartY + (waitY - entryStartY) * appearEased;
             const y =
               rise > 0
@@ -272,8 +274,9 @@ export function BenefitStackingDeck({
 
         window.clearTimeout(snapTimer);
 
-        // Only magnet-lock when resting mid-transition inside the active 01..07 stacking band
+        // Only magnet-lock on desktop mouse-wheel rest (let mobile touch momentum glide naturally)
         if (
+          !isDesktop ||
           isPointerDown ||
           performance.now() < suppressSnapUntilRef.current ||
           rawP <= STACK_START_P + 0.008 ||
@@ -330,41 +333,78 @@ export function BenefitStackingDeck({
         scrollTriggerRef.current = null;
       }
     };
-  }, [cards.length, usePinnedDesktop]);
+  }, [cards.length, isDesktop, usePinnedStage]);
 
   return (
-    <div
-      ref={stageSectionRef}
-      className="relative"
-      style={
-        usePinnedDesktop
-          ? { height: 'calc(max(100dvh, 720px) + 3300px)' }
-          : undefined
-      }
-    >
+    <>
       <div
-        ref={pinRef}
-        className={
-          usePinnedDesktop
-            ? 'sticky top-0 flex h-[max(100dvh,720px)] items-center pb-10 pt-24'
-            : 'pb-2 pt-10 sm:pb-4 sm:pt-16'
+        ref={stageSectionRef}
+        className="relative"
+        style={
+          usePinnedStage
+            ? {
+                height: isDesktop
+                  ? 'calc(max(100dvh, 720px) + 3300px)'
+                  : 'calc(100dvh + 2200px)',
+              }
+            : undefined
         }
       >
-        <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 items-start gap-6 sm:gap-8 lg:grid-cols-12 lg:items-center lg:gap-12">
-            {/* Left Column: Editorial Header, 1-7 Vertical Index Spine & CTA */}
-            <div className="lg:col-span-5">
-              <h2
-                id="benefits-heading"
-                className="font-display text-3xl font-bold tracking-tight sm:text-4xl lg:text-[2.65rem]"
-              >
-                <span className="block text-[#1A4621]">{dict.benefits.headingLine1}</span>
-                <span className="block text-[#106B37]">{dict.benefits.headingLine2}</span>
-              </h2>
+        <div
+          ref={pinRef}
+          className={
+            usePinnedStage
+              ? 'sticky top-0 flex h-[100dvh] flex-col justify-start pb-4 pt-[72px] sm:pt-28 lg:h-[max(100dvh,720px)] lg:justify-center lg:pb-10 lg:pt-24'
+              : 'pb-2 pt-10 sm:pb-4 sm:pt-16'
+          }
+        >
+          <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
+            <div className="grid grid-cols-1 items-start gap-3.5 sm:gap-6 lg:grid-cols-12 lg:items-center lg:gap-12">
+              {/* Left / Top Editorial Header (Held cleanly beneath floating navbar on phone & desktop) */}
+              <div className="lg:col-span-5">
+                <h2
+                  id="benefits-heading"
+                  className="font-display text-[1.6rem] font-bold leading-[1.18] tracking-tight sm:text-4xl lg:text-[2.65rem]"
+                >
+                  <span className="block text-[#1A4621]">{dict.benefits.headingLine1}</span>
+                  <span className="block text-[#106B37]">{dict.benefits.headingLine2}</span>
+                </h2>
 
-              <p className="prose-measure mt-4 text-base text-[#4F4C4D]">
-                {dict.benefits.summaryLine}
-              </p>
+                <p className="prose-measure mt-1.5 text-[13.5px] leading-snug text-[#4F4C4D] sm:mt-3.5 sm:text-base">
+                  {dict.benefits.summaryLine}
+                </p>
+
+                {/* Compact Mobile 1-7 Clickable Progress Strip (lg:hidden) */}
+                {usePinnedStage && (
+                  <div
+                    role="tablist"
+                    aria-label={lang === 'bn' ? 'সুবিধা সূচী' : 'Benefits index'}
+                    className="mt-3 flex items-center gap-1.5 lg:hidden"
+                  >
+                    {cards.map((card, idx) => {
+                      const isCurrent = activeIndex === idx;
+                      return (
+                        <button
+                          key={card.id}
+                          type="button"
+                          role="tab"
+                          aria-selected={isCurrent}
+                          aria-label={`${indexNums[idx]} ${card.title}`}
+                          onClick={() => jumpToFolio(idx)}
+                          className={`flex h-7 flex-1 cursor-pointer items-center justify-center rounded-full text-[11px] font-extrabold tabular-nums transition-colors duration-200 ${
+                            isCurrent
+                              ? 'bg-[#1A4621] text-[#34B04A] shadow-[0_4px_12px_-6px_rgba(14,43,20,0.45)]'
+                              : idx < activeIndex
+                                ? 'bg-[#CCEBD2] text-[#1A4621]'
+                                : 'bg-white/80 text-[#4F4C4D] ring-1 ring-[#CCEBD2]'
+                          }`}
+                        >
+                          {indexNums[idx]}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
 
               {/* Desktop 1-7 Clickable Index Rail with Scroll-Drawn Emerald Spine */}
               <nav
@@ -441,13 +481,13 @@ export function BenefitStackingDeck({
               </div>
             </div>
 
-            {/* Right Column: Desktop Pinned Stacking Stage (3D Perspective) / Mobile Unpinned Editorial Stack */}
+            {/* Right / Lower Column: Pinned 3D Stacking Stage (Phone + Desktop) / Reduced-Motion Static Stack */}
             <div className="lg:col-span-7">
               <div
-                style={usePinnedDesktop ? { perspective: '1400px' } : undefined}
+                style={usePinnedStage ? { perspective: '1400px' } : undefined}
                 className={
-                  usePinnedDesktop
-                    ? 'relative h-[564px] w-full overflow-x-visible overflow-y-clip'
+                  usePinnedStage
+                    ? 'relative h-[calc(100dvh-238px)] min-h-[340px] w-full overflow-x-visible overflow-y-clip sm:h-[460px] lg:h-[564px]'
                     : 'relative space-y-3.5 sm:space-y-5'
                 }
               >
@@ -455,7 +495,7 @@ export function BenefitStackingDeck({
                   const isAnchorDark = card.id === 'annual-interest';
                   const isMintSurface = !isAnchorDark && idx % 2 === 0;
                   const isFront = activeIndex === idx;
-                  const isSceneActive = usePinnedDesktop
+                  const isSceneActive = usePinnedStage
                     ? isFront || hoveredIndex === idx
                     : true;
 
@@ -465,7 +505,7 @@ export function BenefitStackingDeck({
                       ? 'border-[#CCEBD2] bg-[#F6FCF7] text-[#231F20] shadow-[0_18px_38px_-24px_rgba(14,43,20,0.28)]'
                       : 'border-[#CCEBD2] bg-white text-[#231F20] shadow-[0_18px_38px_-24px_rgba(14,43,20,0.28)]';
 
-                  const articleEl = (
+                  return (
                     <article
                       key={card.id}
                       ref={(el) => {
@@ -474,18 +514,18 @@ export function BenefitStackingDeck({
                       onMouseEnter={() => setHoveredIndex(idx)}
                       onMouseLeave={() => setHoveredIndex(null)}
                       style={
-                        usePinnedDesktop
+                        usePinnedStage
                           ? {
                               zIndex: idx + 1,
                             }
                           : undefined
                       }
                       className={`origin-top overflow-hidden rounded-[20px] border transition-[border-color] duration-300 will-change-transform ${surfaceClass} ${
-                        usePinnedDesktop
+                        usePinnedStage
                           ? 'absolute inset-x-0 top-0'
                           : 'relative'
                       } ${
-                        !isAnchorDark && isFront && usePinnedDesktop
+                        !isAnchorDark && isFront && usePinnedStage
                           ? 'border-[#34B04A]/80'
                           : !isAnchorDark && hoveredIndex === idx
                             ? 'hover:border-[#34B04A]/75'
@@ -515,7 +555,7 @@ export function BenefitStackingDeck({
                         style={{ opacity: 0 }}
                       />
 
-                      <div className="relative z-10 grid grid-cols-1 items-center gap-4 p-4 sm:min-h-[228px] sm:grid-cols-12 sm:gap-6 sm:p-7">
+                      <div className="relative z-10 grid grid-cols-1 items-center gap-3.5 p-4 sm:min-h-[228px] sm:grid-cols-12 sm:gap-6 sm:p-7">
                         {/* Left ~58%: Folio Index, Title & Copy */}
                         <div className="flex flex-col justify-center sm:col-span-7">
                           <div className="flex items-start gap-3">
@@ -538,7 +578,7 @@ export function BenefitStackingDeck({
                               </h3>
 
                               <p
-                                className={`mt-1.5 text-sm sm:mt-2.5 sm:text-base ${
+                                className={`mt-1 text-sm sm:mt-2.5 sm:text-base ${
                                   isAnchorDark ? 'text-[#EBF7ED]' : 'text-[#231F20]'
                                 }`}
                               >
@@ -550,7 +590,7 @@ export function BenefitStackingDeck({
 
                         {/* Right ~42%: Bespoke Living Vector Micro-Stage */}
                         <div
-                          className={`flex min-h-[100px] items-center justify-center rounded-[14px] p-2.5 sm:col-span-5 sm:min-h-[126px] sm:p-3.5 ${
+                          className={`flex min-h-[106px] items-center justify-center rounded-[14px] p-2.5 sm:col-span-5 sm:min-h-[126px] sm:p-3.5 ${
                             isAnchorDark ? 'bg-[#0E2B14]' : 'bg-[#EBF7ED]/55'
                           }`}
                         >
@@ -564,41 +604,28 @@ export function BenefitStackingDeck({
                       </div>
                     </article>
                   );
-
-                  if (usePinnedDesktop) {
-                    return articleEl;
-                  }
-
-                  return (
-                    <motion.div
-                      key={card.id}
-                      initial={reducedMotion ? false : { opacity: 0, y: 18 }}
-                      whileInView={{ opacity: 1, y: 0 }}
-                      viewport={{ once: true, amount: 0.18 }}
-                      transition={{ duration: 0.46, ease: [0.16, 1, 0.3, 1] }}
-                    >
-                      {articleEl}
-                    </motion.div>
-                  );
                 })}
-              </div>
-
-              {/* Mobile / Tablet Footnote & Direct /about CTA */}
-              <div className="mt-6 flex flex-col items-start justify-between gap-3.5 border-t border-[#CCEBD2] pt-5 sm:mt-8 sm:flex-row sm:items-center sm:gap-4 sm:pt-6 lg:hidden">
-                <p className="text-sm text-[#4F4C4D]">{dict.benefits.footnote}</p>
-                <button
-                  type="button"
-                  onClick={() => navigate('/about', { hash: 'account-features' })}
-                  className="inline-flex min-h-11 min-w-fit cursor-pointer items-center gap-2 rounded-full border border-[#106B37]/35 bg-white px-5 py-2.5 text-sm font-bold text-[#106B37] transition-colors hover:border-[#1A4621] hover:text-[#1A4621]"
-                >
-                  <span>{dict.benefits.fullAccountCta.replace(/\s*→$/, '')}</span>
-                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                </button>
               </div>
             </div>
           </div>
         </div>
       </div>
     </div>
+
+    {/* Mobile / Tablet Footnote & Direct /about CTA (Placed cleanly below pinned runway so mobile deck gets full viewport) */}
+    <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:hidden">
+      <div className="mt-4 flex flex-col items-start justify-between gap-3.5 border-t border-[#CCEBD2] pt-5 sm:mt-6 sm:flex-row sm:items-center sm:gap-4 sm:pt-6">
+        <p className="text-sm text-[#4F4C4D]">{dict.benefits.footnote}</p>
+        <button
+          type="button"
+          onClick={() => navigate('/about', { hash: 'account-features' })}
+          className="inline-flex min-h-11 min-w-fit cursor-pointer items-center gap-2 rounded-full border border-[#106B37]/35 bg-white px-5 py-2.5 text-sm font-bold text-[#106B37] transition-colors hover:border-[#1A4621] hover:text-[#1A4621]"
+        >
+          <span>{dict.benefits.fullAccountCta.replace(/\s*→$/, '')}</span>
+          <ArrowRight className="h-4 w-4" aria-hidden="true" />
+        </button>
+      </div>
+    </div>
+    </>
   );
 }
