@@ -1,0 +1,557 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import gsap from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { ArrowRight, Check } from 'lucide-react';
+import { useLang } from '../../context/LangContext';
+import { useRouter } from '../../context/RouterContext';
+import { scrollToY } from '../../utils/scrollEngine';
+import {
+  PrimeYesStudioStage,
+  type PrimeYesStudioStageHandle,
+} from '../studio/PrimeYesStudioStage';
+import { CoBrandBridgeSection } from './CoBrandBridgeSection';
+
+gsap.registerPlugin(ScrollTrigger);
+
+/** Target scroll progress coordinates centered inside equal 28% stage spans */
+const BEAT_SCROLL_TARGETS: readonly [number, number, number] = [0.14, 0.42, 0.70];
+const MARKED_PERCH_PROGRESS = 0.76;
+
+function progressToBeat(p: number): 0 | 1 | 2 | 3 {
+  if (p < 0.28) return 0;
+  if (p < 0.56) return 1;
+  if (p < 0.84) return 2;
+  return 3;
+}
+
+function getIsDesktopViewport(): boolean {
+  if (typeof window === 'undefined') return true;
+  return window.matchMedia('(min-width: 1024px)').matches;
+}
+
+export function StoryJourneySection() {
+  const { lang, dict } = useLang();
+  const { navigate } = useRouter();
+  const prefersReducedMotion = useReducedMotion();
+
+  const [isDesktop, setIsDesktop] = useState<boolean>(getIsDesktopViewport);
+  const [activeBeat, setActiveBeat] = useState<0 | 1 | 2 | 3>(0);
+
+  const sectionRef = useRef<HTMLElement>(null);
+  const pinTriggerRef = useRef<HTMLDivElement>(null);
+  const pinRef = useRef<HTMLDivElement>(null);
+  const stageRef = useRef<PrimeYesStudioStageHandle>(null);
+  const progressBarRef = useRef<HTMLDivElement>(null);
+  const scrollTriggerRef = useRef<ScrollTrigger | null>(null);
+
+  const stages = dict.what.stages;
+  const usePinnedDesktop = isDesktop && !prefersReducedMotion;
+
+  // Keep desktop vs mobile layout cleanly synced without duplicate DOM trees
+  useEffect(() => {
+    const mq = window.matchMedia('(min-width: 1024px)');
+    const onChange = (e: MediaQueryListEvent) => setIsDesktop(e.matches);
+    setIsDesktop(mq.matches);
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
+
+  // Scroll smoothly to exact ScrollTrigger progress for any clicked stage beat (no scroll-trapping)
+  const jumpToStage = useCallback(
+    (stageIdx: 0 | 1 | 2) => {
+      if (usePinnedDesktop && scrollTriggerRef.current) {
+        const st = scrollTriggerRef.current;
+        const targetProgress = BEAT_SCROLL_TARGETS[stageIdx];
+        const targetY = st.start + (st.end - st.start) * targetProgress;
+        scrollToY(targetY, { duration: 0.75 });
+        return;
+      }
+
+      const cardEl = document.getElementById(`what-stage-${stageIdx}`);
+      if (cardEl) {
+        const top = Math.max(0, cardEl.getBoundingClientRect().top + window.scrollY - 96);
+        scrollToY(top, { duration: 0.6 });
+      }
+    },
+    [usePinnedDesktop],
+  );
+
+  // Listen for stage jump events dispatched from Hero / navigation triggers
+  useEffect(() => {
+    const onSelectStageEvent = (event: Event) => {
+      const custom = event as CustomEvent<{ stageIndex?: 0 | 1 | 2 }>;
+      const stageIndex = custom.detail?.stageIndex;
+      if (stageIndex === 0 || stageIndex === 1 || stageIndex === 2) {
+        jumpToStage(stageIndex);
+      }
+    };
+
+    window.addEventListener('prime-yes:select-stage', onSelectStageEvent);
+    return () => window.removeEventListener('prime-yes:select-stage', onSelectStageEvent);
+  }, [jumpToStage]);
+
+  // Desktop Borderless Full-Viewport Pinned Studio Choreography (1:1 scrub: true)
+  useEffect(() => {
+    if (!usePinnedDesktop) {
+      scrollTriggerRef.current = null;
+      return;
+    }
+
+    const container = pinTriggerRef.current;
+    const pinEl = pinRef.current;
+    if (!container || !pinEl) return;
+
+    let lastRawP = 0;
+    let anchorRawP = 0;
+    let anchorStageP = 0;
+    let lastStageP = 0;
+    let lastDir: -1 | 0 | 1 = 0;
+    let isParkedAtMark = false;
+
+    const applyStageFrame = (stageP: number, barP: number) => {
+      const clampedStage = Math.max(0, Math.min(1, stageP));
+      const clampedBar = Math.max(0, Math.min(1, barP));
+      lastStageP = clampedStage;
+      stageRef.current?.applyProgress(clampedStage);
+
+      if (progressBarRef.current) {
+        progressBarRef.current.style.transform = `scaleX(${Math.max(0.05, clampedBar).toFixed(4)})`;
+        const barWrap = progressBarRef.current.parentElement;
+        if (barWrap) {
+          const barOpacity =
+            clampedBar > 0.92 ? Math.max(0, 1 - (clampedBar - 0.92) / 0.08) : 1;
+          barWrap.style.opacity = barOpacity.toFixed(3);
+        }
+      }
+
+      const nextBeat = progressToBeat(clampedStage);
+      setActiveBeat((prev) => (prev === nextBeat ? prev : nextBeat));
+    };
+
+    const resolveVirtualProgress = (rawP: number): number => {
+      const p = Math.max(0, Math.min(1, rawP));
+      const delta = p - lastRawP;
+
+      if (Math.abs(delta) > 0.0002) {
+        const dir: -1 | 1 = delta < 0 ? -1 : 1;
+
+        if (isParkedAtMark) {
+          anchorRawP = lastRawP;
+          anchorStageP = lastStageP;
+          isParkedAtMark = false;
+          lastDir = dir;
+        } else if (lastDir !== 0 && dir !== lastDir) {
+          anchorRawP = lastRawP;
+          anchorStageP = lastStageP;
+          lastDir = dir;
+        } else {
+          lastDir = dir;
+        }
+      }
+
+      lastRawP = p;
+
+      if (p <= 0.001) {
+        anchorRawP = 0;
+        anchorStageP = 0;
+        return 0;
+      }
+
+      if (isParkedAtMark) {
+        return MARKED_PERCH_PROGRESS;
+      }
+
+      if (anchorRawP === 0 && anchorStageP === 0) {
+        return p;
+      }
+
+      if (p <= anchorRawP) {
+        return anchorRawP > 0.001 ? anchorStageP * (p / anchorRawP) : p;
+      }
+      const span = 1 - anchorRawP;
+      return span > 0.001
+        ? anchorStageP + (1 - anchorStageP) * ((p - anchorRawP) / span)
+        : 1;
+    };
+
+    // Initialize clean establishing frame at p = 0
+    applyStageFrame(0, 0);
+
+    // Drive studio progress through a scrubbed GSAP proxy tween for slow, weighted slide
+    const scrubProxy = { p: 0 };
+    const scrubTween = gsap.to(scrubProxy, {
+      p: 1,
+      ease: 'none',
+      paused: true,
+      onUpdate: () => {
+        const virtualP = resolveVirtualProgress(scrubProxy.p);
+        applyStageFrame(virtualP, scrubProxy.p);
+      },
+    });
+
+    const st = ScrollTrigger.create({
+      trigger: container,
+      start: 'top top',
+      end: 'bottom bottom',
+      scrub: 0.65,
+      animation: scrubTween,
+      refreshPriority: 1,
+    });
+
+    // When scrolling down past #what so the bottom 3px bar leaves viewport, automatically park
+    // the coin at the marked position on YES so scrolling back up reverses from there and
+    // scrolling down slides it down the diagonal line again.
+    let barExitCheckRaf = 0;
+    const onWindowScroll = () => {
+      if (barExitCheckRaf) return;
+      barExitCheckRaf = window.requestAnimationFrame(() => {
+        barExitCheckRaf = 0;
+        const rect = pinEl.getBoundingClientRect();
+        if (window.scrollY > st.end && rect.bottom <= 4) {
+          if (!isParkedAtMark) {
+            st.getTween()?.progress(1);
+            isParkedAtMark = true;
+            anchorRawP = 1;
+            anchorStageP = MARKED_PERCH_PROGRESS;
+            lastRawP = 1;
+            lastDir = 0;
+            applyStageFrame(MARKED_PERCH_PROGRESS, 1);
+          }
+        }
+      });
+    };
+
+    window.addEventListener('scroll', onWindowScroll, { passive: true });
+    scrollTriggerRef.current = st;
+    ScrollTrigger.refresh();
+
+    return () => {
+      if (barExitCheckRaf) window.cancelAnimationFrame(barExitCheckRaf);
+      window.removeEventListener('scroll', onWindowScroll);
+      st.kill();
+      scrubTween.kill();
+      if (scrollTriggerRef.current === st) {
+        scrollTriggerRef.current = null;
+      }
+    };
+  }, [usePinnedDesktop]);
+
+  const activeStageIndex: 0 | 1 | 2 = activeBeat === 3 ? 2 : activeBeat;
+  const activeStage = stages[activeStageIndex] ?? stages[0];
+
+  // =========================================================================
+  // MOBILE (<1024px) & REDUCED MOTION: Unpinned Vertical Editorial Showcase
+  // =========================================================================
+  if (!usePinnedDesktop) {
+    return (
+      <section
+        id="what"
+        ref={sectionRef}
+        aria-labelledby="what-heading"
+        className="relative text-[#231F20]"
+        style={{
+          background:
+            'radial-gradient(78% 42% at 88% 24%, rgba(52,176,74,0.12) 0%, rgba(204,235,210,0.32) 48%, rgba(235,247,237,0) 82%), radial-gradient(82% 46% at 14% 78%, rgba(52,176,74,0.14) 0%, rgba(204,235,210,0.38) 52%, rgba(235,247,237,0) 84%), linear-gradient(180deg, #FFFFFF 0%, #F2FAF4 24%, #E4F5E7 68%, #DCF1E0 100%)',
+        }}
+      >
+        <CoBrandBridgeSection />
+
+        <div className="mx-auto max-w-6xl px-4 pt-3 pb-10 sm:px-6 sm:pt-5 sm:pb-14 lg:px-8 lg:pb-20">
+          {/* 3 Unpinned Editorial Studio Showcase Strips (Compact Mobile Spacing + Scroll-Triggered Choreography) */}
+          <div className="space-y-7 sm:space-y-10 lg:space-y-14">
+            {stages.map((stage) => (
+              <motion.article
+                key={stage.index}
+                id={`what-stage-${stage.index}`}
+                initial={prefersReducedMotion ? false : { opacity: 0, y: 20 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, amount: 0.2 }}
+                transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
+                className="grid grid-cols-1 items-center gap-4 border-t border-[#CCEBD2] pt-7 sm:gap-7 sm:pt-10 lg:grid-cols-12 lg:gap-12 lg:pt-12"
+              >
+                {/* Transparent Studio Cutout Composition with Stage-Specific Mobile Motion */}
+                <div className="relative flex min-h-[188px] items-center justify-center sm:min-h-[250px] lg:col-span-6">
+                  {stage.index === 0 && (
+                    <div className="relative flex items-center justify-center">
+                      <motion.img
+                        src="/assets/studio/prop-license-folio.webp"
+                        alt=""
+                        width={545}
+                        height={760}
+                        loading="lazy"
+                        decoding="async"
+                        initial={prefersReducedMotion ? false : { opacity: 0, y: 22, scale: 0.94 }}
+                        whileInView={{ opacity: 1, y: 0, scale: 1 }}
+                        viewport={{ once: true, amount: 0.35 }}
+                        transition={{ duration: 0.58, ease: [0.16, 1, 0.3, 1] }}
+                        className="h-44 w-auto object-contain drop-shadow-[0_18px_28px_rgba(26,70,33,0.16)] sm:h-60"
+                      />
+                      <motion.img
+                        src="/assets/studio/prop-emboss-stamp.webp"
+                        alt=""
+                        width={447}
+                        height={640}
+                        loading="lazy"
+                        decoding="async"
+                        initial={prefersReducedMotion ? false : { opacity: 0, y: -26, rotate: -7 }}
+                        whileInView={{ opacity: 1, y: 0, rotate: 0 }}
+                        viewport={{ once: true, amount: 0.35 }}
+                        transition={{ type: 'spring', stiffness: 220, damping: 20, delay: 0.16 }}
+                        className="-ml-9 -mt-10 h-28 w-auto object-contain drop-shadow-[0_16px_22px_rgba(26,70,33,0.2)] sm:-ml-10 sm:-mt-12 sm:h-38"
+                      />
+                      <motion.img
+                        src="/assets/studio/prop-seal-token.webp"
+                        alt=""
+                        width={560}
+                        height={560}
+                        loading="lazy"
+                        decoding="async"
+                        initial={prefersReducedMotion ? false : { opacity: 0, scale: 0.65, rotate: -18 }}
+                        whileInView={{ opacity: 1, scale: 1, rotate: 0 }}
+                        viewport={{ once: true, amount: 0.35 }}
+                        transition={{ type: 'spring', stiffness: 250, damping: 18, delay: 0.28 }}
+                        className="absolute right-2 bottom-1 h-14 w-14 object-contain drop-shadow-[0_10px_18px_rgba(26,70,33,0.22)] sm:right-4 sm:bottom-2 sm:h-20 sm:w-20"
+                      />
+                    </div>
+                  )}
+
+                  {stage.index === 1 && (
+                    <div className="relative flex items-center justify-center">
+                      <motion.img
+                        src="/assets/studio/prop-qr-standee.webp"
+                        alt=""
+                        width={740}
+                        height={652}
+                        loading="lazy"
+                        decoding="async"
+                        initial={prefersReducedMotion ? false : { opacity: 0, y: 20, scale: 0.94 }}
+                        whileInView={{ opacity: 1, y: 0, scale: 1 }}
+                        viewport={{ once: true, amount: 0.35 }}
+                        transition={{ duration: 0.58, ease: [0.16, 1, 0.3, 1] }}
+                        className="h-44 w-auto object-contain drop-shadow-[0_18px_28px_rgba(26,70,33,0.16)] sm:h-60"
+                      />
+                      <motion.img
+                        src="/assets/studio/prop-taka-token.webp"
+                        alt=""
+                        width={560}
+                        height={560}
+                        loading="lazy"
+                        decoding="async"
+                        initial={prefersReducedMotion ? false : { opacity: 0, x: -24, rotate: -32 }}
+                        whileInView={{ opacity: 1, x: 0, rotate: 0 }}
+                        viewport={{ once: true, amount: 0.35 }}
+                        transition={{ type: 'spring', stiffness: 210, damping: 19, delay: 0.16 }}
+                        className="absolute -left-2 bottom-2 h-16 w-16 object-contain drop-shadow-[0_12px_20px_rgba(26,70,33,0.24)] sm:bottom-4 sm:h-24 sm:w-24"
+                      />
+                    </div>
+                  )}
+
+                  {stage.index === 2 && (
+                    <div className="relative flex w-full items-center justify-center py-3 sm:py-6">
+                      <motion.img
+                        src="/assets/studio/prop-yes-sculpture.webp"
+                        alt=""
+                        width={840}
+                        height={311}
+                        loading="lazy"
+                        decoding="async"
+                        initial={prefersReducedMotion ? false : { opacity: 0, y: 18, scale: 0.9 }}
+                        whileInView={{ opacity: 1, y: 0, scale: 1 }}
+                        viewport={{ once: true, amount: 0.35 }}
+                        transition={{ duration: 0.62, ease: [0.16, 1, 0.3, 1] }}
+                        className="relative z-10 w-[min(82%,320px)] object-contain drop-shadow-[0_18px_28px_rgba(26,70,33,0.18)] sm:w-[min(86%,380px)]"
+                      />
+                    </div>
+                  )}
+                </div>
+
+                {/* Verbatim Stage Editorial Copy (Same Headings & Hierarchy as PC) */}
+                <div className="lg:col-span-6">
+                  <span className="yes-slant rounded-md bg-[#34B04A] px-3 py-1 text-xs font-extrabold text-[#231F20] sm:px-3.5 sm:text-sm">
+                    <span>{stage.badge}</span>
+                  </span>
+
+                  <h3 className="font-display mt-3 text-2xl font-bold text-[#1A4621] sm:mt-4 sm:text-3xl">
+                    {stage.title}
+                  </h3>
+
+                  <p className="prose-measure mt-2 text-base text-[#231F20] sm:mt-3 sm:text-lg">
+                    {stage.description}
+                  </p>
+
+                  {/* Technical Reticle Chip */}
+                  <div className="mt-3.5 inline-flex min-w-fit items-center gap-2 rounded-full border border-[#CCEBD2] bg-white px-3 py-1.5 text-xs font-bold text-[#1A4621] sm:mt-4 sm:gap-2.5 sm:px-3.5 sm:text-sm">
+                    <svg
+                      viewBox="0 0 16 16"
+                      fill="none"
+                      className="h-4 w-4 shrink-0"
+                      aria-hidden="true"
+                    >
+                      <circle cx="8" cy="8" r="6" stroke="#106B37" strokeOpacity="0.45" strokeWidth="1.25" />
+                      <circle cx="8" cy="8" r="2.75" fill="#34B04A" />
+                    </svg>
+                    <span>{stage.reticleLabel}</span>
+                  </div>
+
+                  {stage.actionLabel && (
+                    <div className="mt-4 sm:mt-5">
+                      <button
+                        type="button"
+                        onClick={() => navigate('/nfs')}
+                        className="inline-flex min-h-11 min-w-fit cursor-pointer items-center gap-2 rounded-full border border-[#106B37] bg-white px-5 py-2.5 text-sm font-bold text-[#106B37] transition-colors hover:bg-[#1A4621] hover:text-white"
+                      >
+                        <span>{stage.actionLabel.replace(/\s*→$/, '')}</span>
+                        <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                      </button>
+                    </div>
+                  )}
+                </div>
+              </motion.article>
+            ))}
+          </div>
+
+          {/* Resolution Milestones Summary */}
+          <div className="mt-9 border-t border-[#CCEBD2] pt-7 sm:mt-14 sm:pt-10">
+            <h3 className="font-display text-xl font-bold text-[#1A4621] sm:text-2xl">
+              {dict.what.resolutionHeading}
+            </h3>
+            <ul className="mt-4 grid grid-cols-1 gap-2.5 sm:mt-5 sm:grid-cols-3 sm:gap-3">
+              {dict.what.resolutionMilestones.map((milestone, idx) => (
+                <motion.li
+                  key={milestone}
+                  initial={prefersReducedMotion ? false : { opacity: 0, y: 14 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true, amount: 0.25 }}
+                  transition={{ duration: 0.45, delay: prefersReducedMotion ? 0 : idx * 0.07, ease: [0.16, 1, 0.3, 1] }}
+                  className="flex items-start gap-2.5 rounded-2xl border border-[#CCEBD2] bg-white px-3.5 py-3 text-sm font-semibold text-[#1A4621] sm:px-4 sm:py-3.5"
+                >
+                  <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#EBF7ED] text-[#106B37]">
+                    <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                  </span>
+                  <span>{milestone}</span>
+                </motion.li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      </section>
+    );
+  }
+
+  // =========================================================================
+  // DESKTOP (lg+): Borderless Full-Viewport 100dvh Pinned Light Studio
+  // =========================================================================
+  return (
+    <section
+      id="what"
+      ref={sectionRef}
+      aria-labelledby="what-heading"
+      className="relative overflow-x-clip bg-white text-[#231F20]"
+    >
+      <CoBrandBridgeSection />
+
+      <div
+        ref={pinTriggerRef}
+        className="relative"
+        style={{ height: 'calc(100dvh + 5800px)' }}
+      >
+        <div
+          ref={pinRef}
+          className="sticky top-0 h-[100dvh] w-full overflow-hidden"
+          style={{
+            background:
+              'linear-gradient(180deg, #FFFFFF 0%, rgba(255,255,255,0) 14%), radial-gradient(54% 52% at 68% 48%, rgba(255,255,255,0.92) 0%, rgba(235,247,237,0.45) 56%, rgba(235,247,237,0) 100%), radial-gradient(58% 64% at 12% 86%, rgba(52,176,74,0.14) 0%, rgba(204,235,210,0.42) 48%, rgba(235,247,237,0) 82%), radial-gradient(52% 58% at 92% 18%, rgba(52,176,74,0.11) 0%, rgba(204,235,210,0.34) 46%, rgba(235,247,237,0) 80%), linear-gradient(155deg, #FFFFFF 0%, #F2FAF4 38%, #E4F5E7 72%, #D7EEDC 100%)',
+          }}
+        >
+          {/* Full-Viewport Borderless 2.5D Photorealistic Studio Stage */}
+          <PrimeYesStudioStage
+            ref={stageRef}
+            activeBeat={activeBeat}
+            reticleLabel={activeStage.reticleLabel}
+            langKey={lang}
+          />
+
+          {/* Left Editorial Narrative Column (Vertically Centered Beside 2.5D Studio) */}
+          <div className="relative z-20 mx-auto flex h-full w-full max-w-7xl flex-col justify-center px-8 pt-20 pb-8">
+            <div className="max-w-[440px]">
+              <AnimatePresence mode="wait" initial={false}>
+                {activeBeat === 3 ? (
+                  <motion.div
+                    key={`${lang}-resolution`}
+                    initial={{ opacity: 0, y: 14 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -10 }}
+                    transition={{ duration: 0.36, ease: [0.16, 1, 0.3, 1] }}
+                  >
+                    <h3 className="font-display text-[clamp(1.6rem,2.3vw,2.1rem)] font-bold leading-snug text-[#1A4621]">
+                      {dict.what.resolutionHeading}
+                    </h3>
+                    <ul className="mt-5 space-y-3">
+                      {dict.what.resolutionMilestones.map((milestone) => (
+                        <li
+                          key={milestone}
+                          className="flex items-start gap-3 text-base font-semibold text-[#231F20]"
+                        >
+                          <span className="mt-1 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#34B04A] text-[#231F20]">
+                            <Check className="h-3.5 w-3.5 stroke-[2.5]" aria-hidden="true" />
+                          </span>
+                          <span>{milestone}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </motion.div>
+                ) : (
+                  <motion.div
+                    key={`${lang}-beat-${activeStage.index}`}
+                    initial={{ opacity: 0, y: 14 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -10 }}
+                    transition={{ duration: 0.34, ease: [0.16, 1, 0.3, 1] }}
+                  >
+                    <span className="yes-slant rounded-md bg-[#34B04A] px-3.5 py-1 text-sm font-extrabold text-[#231F20]">
+                      <span>{activeStage.badge}</span>
+                    </span>
+
+                    <h3 className="font-display mt-4 text-[clamp(1.75rem,2.6vw,2.35rem)] font-bold leading-tight text-[#1A4621]">
+                      {activeStage.title}
+                    </h3>
+
+                    <p className="prose-measure mt-3 text-[17px] leading-relaxed text-[#231F20]">
+                      {activeStage.description}
+                    </p>
+
+                    {activeStage.actionLabel && (
+                      <div className="mt-6">
+                        <button
+                          type="button"
+                          onClick={() => navigate('/nfs')}
+                          className="inline-flex min-h-11 min-w-fit cursor-pointer items-center gap-2 rounded-full border border-[#106B37] bg-white px-5 py-2.5 text-sm font-bold text-[#106B37] shadow-[0_8px_20px_-10px_rgba(26,70,33,0.28)] transition-colors hover:bg-[#1A4621] hover:text-white"
+                        >
+                          <span>{activeStage.actionLabel.replace(/\s*→$/, '')}</span>
+                          <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                        </button>
+                      </div>
+                    )}
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </div>
+          </div>
+
+        {/* Bottom 3px Deep-Green Hairline Progress Bar */}
+        <div
+          className="pointer-events-none absolute inset-x-0 bottom-0 z-20 h-[3px] bg-[#1A4621]/14"
+          aria-hidden="true"
+        >
+          <div
+            ref={progressBarRef}
+            className="h-full w-full origin-left bg-[#1A4621] will-change-transform"
+            style={{ transform: 'scaleX(0.05)' }}
+          />
+        </div>
+        </div>
+      </div>
+    </section>
+  );
+}

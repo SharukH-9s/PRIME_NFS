@@ -1,0 +1,534 @@
+@import "tailwindcss";
+
+:root {
+  /* === LOCKED PRIME YES MICROSITE PALETTE === */
+  --yes-deep-green: #1A4621;
+  --yes-night-green: #0E2B14;
+  --yes-bright-green: #34B04A;
+  --yes-bright-green-hover: #2C9E40;
+  --yes-mid-green: #106B37;
+  --yes-ink: #231F20;
+  --yes-muted-ink: #4F4C4D;
+  --yes-light-tint: #EBF7ED;
+  --yes-border-tint: #CCEBD2;
+  --yes-white: #FFFFFF;
+
+  /* === LAYOUT & TYPOGRAPHY TOKENS === */
+  --radius-panel: 20px;
+  --radius-card: 16px;
+  --radius-control: 12px;
+  --radius-pill: 9999px;
+
+  --space-section-y: clamp(4.25rem, 6.5vw, 6.25rem);
+  --bn-body-size: 1.0625rem;
+  --bn-body-lh: 1.72;
+}
+
+@media (max-width: 1023px) {
+  :root {
+    --space-section-y: clamp(2.5rem, 6.5vw, 3.75rem);
+  }
+}
+
+@layer base {
+  html {
+    color-scheme: light;
+    accent-color: var(--yes-bright-green);
+    scrollbar-color: var(--yes-bright-green) var(--yes-deep-green);
+    overscroll-behavior-y: none;
+  }
+
+  html.lenis,
+  html.lenis body {
+    height: auto;
+  }
+
+  .lenis.lenis-smooth {
+    scroll-behavior: auto !important;
+  }
+
+  .lenis.lenis-smooth [data-lenis-prevent] {
+    overscroll-behavior: contain;
+  }
+
+  body {
+    margin: 0;
+    background-color: #092710;
+    color: var(--yes-ink);
+    font-family: 'Outfit', system-ui, -apple-system, sans-serif;
+    font-size: 16px;
+    line-height: 1.62;
+    caret-color: var(--yes-mid-green);
+    -webkit-font-smoothing: antialiased;
+    overflow-x: clip;
+  }
+
+  html[lang="bn"] body {
+    font-family: 'Hind Siliguri', 'Outfit', system-ui, sans-serif;
+    font-size: var(--bn-body-size);
+    line-height: var(--bn-body-lh);
+    word-spacing: 0.02em;
+  }
+
+  ::selection {
+    background-color: var(--yes-bright-green);
+    color: var(--yes-ink);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--yes-bright-green);
+    outline-offset: 3px;
+    box-shadow: 0 0 0 4px rgba(52, 176, 74, 0.24);
+  }
+
+  a {
+    text-underline-offset: 0.22em;
+  }
+
+  button,
+  a,
+  select,
+  input,
+  textarea {
+    font-family: inherit;
+  }
+
+  input::placeholder,
+  textarea::placeholder {
+    color: var(--yes-muted-ink);
+    opacity: 1;
+  }
+
+  p,
+  blockquote {
+    text-wrap: pretty;
+  }
+}
+
+/* === BANGLA OPTICAL READABILITY RULES (Prevent Matra / Juktakkhor Clipping) === */
+html[lang="bn"] .text-base {
+  font-size: 1.0625rem;
+  line-height: 1.72;
+}
+
+html[lang="bn"] .text-sm {
+  font-size: 0.9375rem;
+  line-height: 1.68;
+}
+
+html[lang="bn"] .text-xs {
+  font-size: 0.84375rem;
+  line-height: 1.6;
+}
+
+html[lang="bn"] .prose-measure {
+  max-width: 64ch;
+  line-height: 1.76;
+}
+
+/* === DISPLAY TYPOGRAPHY === */
+.font-display {
+  font-family: 'Outfit', system-ui, -apple-system, sans-serif;
+  letter-spacing: -0.025em;
+  line-height: 1.12;
+  text-wrap: balance;
+}
+
+html[lang="bn"] .font-display {
+  font-family: 'Hind Siliguri', 'Outfit', system-ui, sans-serif;
+  letter-spacing: -0.004em;
+  line-height: 1.32;
+  text-wrap: balance;
+}
+
+.prose-measure {
+  max-width: 65ch;
+  text-wrap: pretty;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* === STANDALONE LIVE GPU MNEMONIC (Exact 8s Live Loop + 3-Line Finale Pop-Up of Prime Yes mnemonic Dynamic_2.mp4) === */
+.yes-mn-stroke-sm {
+  paint-order: stroke fill;
+  -webkit-text-stroke: 4px #2E8B40;
+  text-shadow:
+    0 0 14px rgba(52, 176, 74, 0.58),
+    0 0 5px rgba(52, 176, 74, 0.42),
+    0 4px 12px rgba(6, 28, 11, 0.55);
+}
+
+.yes-mn-stroke-lg {
+  paint-order: stroke fill;
+  -webkit-text-stroke: 5.5px #2E8B40;
+  text-shadow:
+    0 0 18px rgba(52, 176, 74, 0.62),
+    0 0 6px rgba(52, 176, 74, 0.45),
+    0 6px 16px rgba(6, 28, 11, 0.6);
+}
+
+.yes-mn-word {
+  will-change: transform, opacity;
+}
+
+/* Signature 3-line finale pop-up (matches 00:06.1 -> 00:07.8 in client video where all 3 lines pop up together) */
+@keyframes yesTrioCycle {
+  0%, 74% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  79% {
+    transform: translate3d(0, -6px, 0) scale(1.14);
+  }
+  84%, 95% {
+    transform: translate3d(0, -3px, 0) scale(1.08);
+  }
+  98.5%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.yes-mn-trio-cycle {
+  transform-origin: center center;
+  animation: yesTrioCycle 8s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+/* Row 2 ("YES") and Row 3 ("বলুন") crisp staggered entry at start of each 8s loop + subtle energy beat on finale */
+@keyframes yesRow2Loop {
+  0%, 2.5% {
+    opacity: 0;
+    transform: skewX(-10deg) translate3d(0, 14px, 0) scale(0.92);
+  }
+  7%, 96% {
+    opacity: 1;
+    transform: skewX(-10deg) translate3d(0, 0, 0) scale(1);
+  }
+  99%, 100% {
+    opacity: 0;
+    transform: skewX(-10deg) translate3d(0, -8px, 0) scale(0.96);
+  }
+}
+
+@keyframes yesRow3Loop {
+  0%, 4.5% {
+    opacity: 0;
+    transform: skewX(-10deg) translate3d(0, 14px, 0) scale(0.94);
+  }
+  9.5%, 96% {
+    opacity: 1;
+    transform: skewX(-10deg) translate3d(0, 0, 0) scale(1);
+  }
+  99%, 100% {
+    opacity: 0;
+    transform: skewX(-10deg) translate3d(0, -8px, 0) scale(0.96);
+  }
+}
+
+.yes-mn-row2-loop {
+  animation: yesRow2Loop 8s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.yes-mn-row3-loop {
+  animation: yesRow3Loop 8s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+/* Exact 8s pure-GPU cycle for Row 1 with clean ~180ms breath between swaps (zero React re-renders) */
+@keyframes yesSlot1 {
+  0% { opacity: 0; transform: skewX(-10deg) translate3d(0, 16px, 0) scale(0.88); }
+  4.5%, 21.5% { opacity: 1; transform: skewX(-10deg) translate3d(0, 0, 0) scale(1); }
+  24%, 100% { opacity: 0; transform: skewX(-10deg) translate3d(0, -14px, 0) scale(0.94); }
+}
+
+@keyframes yesSlot2 {
+  0%, 26% { opacity: 0; transform: skewX(-10deg) translate3d(0, 16px, 0) scale(0.88); }
+  29.5%, 42.5% { opacity: 1; transform: skewX(-10deg) translate3d(0, 0, 0) scale(1); }
+  45%, 100% { opacity: 0; transform: skewX(-10deg) translate3d(0, -14px, 0) scale(0.94); }
+}
+
+@keyframes yesSlot3 {
+  0%, 47% { opacity: 0; transform: skewX(-10deg) translate3d(0, 16px, 0) scale(0.88); }
+  50.5%, 64.5% { opacity: 1; transform: skewX(-10deg) translate3d(0, 0, 0) scale(1); }
+  67%, 100% { opacity: 0; transform: skewX(-10deg) translate3d(0, -14px, 0) scale(0.94); }
+}
+
+@keyframes yesSlot4 {
+  0%, 69% { opacity: 0; transform: skewX(-10deg) translate3d(0, 16px, 0) scale(0.88); }
+  72.5%, 96% { opacity: 1; transform: skewX(-10deg) translate3d(0, 0, 0) scale(1); }
+  99%, 100% { opacity: 0; transform: skewX(-10deg) translate3d(0, -10px, 0) scale(0.96); }
+}
+
+.yes-mn-slot-1 {
+  animation: yesSlot1 8s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.yes-mn-slot-2 {
+  animation: yesSlot2 8s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.yes-mn-slot-3 {
+  animation: yesSlot3 8s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.yes-mn-slot-4 {
+  animation: yesSlot4 8s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.yes-mnemonic-static .yes-mn-word {
+  animation: none !important;
+  transform: skewX(-10deg) translate3d(0, 0, 0) scale(1);
+}
+
+/* === PULSE TO CONFIRM (One-shot expanding emerald ring on key confirmations) === */
+@keyframes yesConfirmRing {
+  0% {
+    opacity: 0.78;
+    transform: scale(0.82);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(2.15);
+  }
+}
+
+@layer components {
+  .yes-confirm-pulse:where(:not(.absolute)) {
+    position: relative;
+  }
+
+  .yes-confirm-pulse::after {
+    content: '';
+    position: absolute;
+    inset: -3px;
+    border-radius: 9999px;
+    border: 2px solid var(--yes-bright-green);
+    pointer-events: none;
+    animation: yesConfirmRing 780ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  }
+}
+
+/* === DUAL-SIDED 3D CSS TOKEN RIG (Seal <-> Taka Flip in Light Studio) === */
+.yes-token-3d {
+  position: relative;
+  transform-style: preserve-3d;
+  -webkit-transform-style: preserve-3d;
+  will-change: transform;
+}
+
+.yes-token-face {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  transform: rotateY(0deg) translateZ(1px);
+}
+
+.yes-token-back {
+  transform: rotateY(180deg) translateZ(1px);
+}
+
+/* === SLANTED PRIME YES BADGE HELPER (Crisp upright inner glyphs) === */
+.yes-slant {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transform: skewX(-12deg);
+}
+
+.yes-slant > * {
+  display: inline-block;
+  transform: skewX(12deg);
+}
+
+/* === BENEFIT STACKING FOLIO MICRO-SCENE ANIMATIONS === */
+@keyframes yesScanBeam {
+  0%, 100% {
+    transform: translate3d(0, 0, 0);
+    opacity: 0.85;
+  }
+  50% {
+    transform: translate3d(0, 44px, 0);
+    opacity: 1;
+  }
+}
+
+@keyframes yesDashFlowFwd {
+  from {
+    stroke-dashoffset: 48;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes yesDashFlowRev {
+  from {
+    stroke-dashoffset: 0;
+  }
+  to {
+    stroke-dashoffset: 48;
+  }
+}
+
+@keyframes yesNodeBreath {
+  0%, 100% {
+    transform: scale(0.95);
+    opacity: 0.72;
+  }
+  55% {
+    transform: scale(1.65);
+    opacity: 0;
+  }
+}
+
+@keyframes yesBarWave {
+  0%, 100% {
+    transform: scaleY(1);
+  }
+  50% {
+    transform: scaleY(1.08);
+  }
+}
+
+@keyframes yesOrbitSlow {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes yesFolioSheen {
+  0% {
+    transform: translate3d(-135%, 0, 0) skewX(-21deg);
+    opacity: 0;
+  }
+  18% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(240%, 0, 0) skewX(-21deg);
+    opacity: 0;
+  }
+}
+
+@keyframes yesPassGlint {
+  0%, 72% {
+    transform: translate3d(-150%, 0, 0) skewX(-21deg);
+    opacity: 0;
+  }
+  80% {
+    opacity: 0.85;
+  }
+  100% {
+    transform: translate3d(230%, 0, 0) skewX(-21deg);
+    opacity: 0;
+  }
+}
+
+@layer components {
+  .yes-scan-beam {
+    animation: yesScanBeam 2.1s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+    will-change: transform, opacity;
+  }
+
+  .yes-dash-fwd {
+    animation: yesDashFlowFwd 1.35s linear infinite;
+  }
+
+  .yes-dash-rev {
+    animation: yesDashFlowRev 1.35s linear infinite;
+  }
+
+  .yes-node-breath {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: yesNodeBreath 1.85s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+  }
+
+  .yes-bar-wave {
+    transform-origin: bottom center;
+    animation: yesBarWave 2.4s ease-in-out infinite;
+  }
+
+  .yes-orbit-slow {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: yesOrbitSlow 11s linear infinite;
+  }
+
+  .yes-folio-sheen {
+    animation: yesFolioSheen 760ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    will-change: transform, opacity;
+  }
+
+  .yes-pass-glint {
+    animation: yesPassGlint 3.2s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+    will-change: transform, opacity;
+  }
+}
+
+/* === SECTION RHYTHM === */
+.yes-section {
+  padding-top: var(--space-section-y);
+  padding-bottom: var(--space-section-y);
+}
+
+/* === REFINED RANGE SLIDER FOR 3% RETURN LEDGER === */
+input[type="range"].yes-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 4px;
+  border-radius: 9999px;
+  background: rgba(235, 247, 237, 0.2);
+  cursor: pointer;
+}
+
+input[type="range"].yes-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 9999px;
+  background: var(--yes-white);
+  border: 3px solid var(--yes-bright-green);
+  cursor: pointer;
+  box-shadow: 0 3px 10px rgba(9, 33, 14, 0.45);
+  transition: transform 0.16s ease, box-shadow 0.16s ease;
+}
+
+input[type="range"].yes-slider::-webkit-slider-thumb:hover {
+  transform: scale(1.1);
+  box-shadow: 0 4px 14px rgba(9, 33, 14, 0.55);
+}
+
+input[type="range"].yes-slider::-moz-range-thumb {
+  width: 20px;
+  height: 20px;
+  border-radius: 9999px;
+  background: var(--yes-white);
+  border: 3px solid var(--yes-bright-green);
+  cursor: pointer;
+  box-shadow: 0 3px 10px rgba(9, 33, 14, 0.45);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
