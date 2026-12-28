@@ -17,33 +17,61 @@ export function EligibilitySection() {
     'has-license',
   );
   const [pathSwitchCount, setPathSwitchCount] = useState(0);
+  const [unlockedCount, setUnlockedCount] = useState<number>(() =>
+    prefersReducedMotion ? 3 : 0,
+  );
+  const [hoveredCol, setHoveredCol] = useState<number | null>(null);
   const tabBaseId = useId();
   const sectionRef = useRef<HTMLElement>(null);
   const ruleRef = useRef<HTMLDivElement>(null);
+  const railDotRef = useRef<HTMLDivElement>(null);
 
   const activePath =
     dict.eligibility.paths.find((p) => p.id === selectedPathId) ?? dict.eligibility.paths[0];
 
-  // Scroll-drawn architectural emerald hairline sweeping across the 3 eligibility columns
+  // Sequential Approval Rail Sweep: live emerald node rides top rail & unlocks columns 1 -> 2 -> 3
   useEffect(() => {
     const sectionEl = sectionRef.current;
     const ruleEl = ruleRef.current;
+    const dotEl = railDotRef.current;
     if (!sectionEl || !ruleEl) return;
 
     if (prefersReducedMotion) {
       ruleEl.style.transform = 'scaleX(1)';
+      if (dotEl) dotEl.style.opacity = '0';
+      setUnlockedCount(3);
       return;
     }
 
+    const applyRail = (rawP: number) => {
+      const clamped = Math.max(0, Math.min(1, rawP));
+      const pct = Math.max(0.03, clamped);
+      ruleEl.style.transform = `scaleX(${pct.toFixed(4)})`;
+
+      if (dotEl) {
+        dotEl.style.left = `${(pct * 100).toFixed(2)}%`;
+        const dotOp =
+          clamped <= 0.02
+            ? 0
+            : clamped >= 0.96
+              ? Math.max(0, 1 - (clamped - 0.96) / 0.04)
+              : 1;
+        dotEl.style.opacity = dotOp.toFixed(3);
+      }
+
+      const nextUnlocked =
+        clamped >= 0.78 ? 3 : clamped >= 0.46 ? 2 : clamped >= 0.14 ? 1 : 0;
+      setUnlockedCount((prev) => (nextUnlocked > prev ? nextUnlocked : prev));
+    };
+
+    applyRail(0);
+
     const st = ScrollTrigger.create({
       trigger: sectionEl,
-      start: 'top 80%',
-      end: 'top 36%',
-      scrub: true,
-      onUpdate: (self) => {
-        const pct = Math.max(0.08, self.progress);
-        ruleEl.style.transform = `scaleX(${pct.toFixed(4)})`;
-      },
+      start: 'top 84%',
+      end: 'top 28%',
+      scrub: 0.35,
+      onUpdate: (self) => applyRail(self.progress),
     });
 
     return () => {
@@ -82,46 +110,136 @@ export function EligibilitySection() {
           </p>
         </div>
 
-        {/* Scroll-Drawn Architectural Emerald Rule + Borderless 3-Column Licensed Eligibility Strip */}
+        {/* Sequential Approval Rail + Borderless 3-Column Licensed Eligibility Strip */}
         <div className="mt-6 md:mt-10">
-          <div className="h-[2px] w-full overflow-hidden bg-[#EBF7ED]" aria-hidden="true">
+          {/* Top Architectural Emerald Rail with Live Riding Node & 3 Checkpoint Ticks */}
+          <div className="relative h-[2px] w-full bg-[#EBF7ED]" aria-hidden="true">
             <div
               ref={ruleRef}
-              className="h-full w-full origin-left bg-[linear-gradient(90deg,#1A4621_0%,#34B04A_100%)] will-change-transform"
-              style={{ transform: prefersReducedMotion ? 'scaleX(1)' : 'scaleX(0.08)' }}
+              className="h-full w-full origin-left bg-[linear-gradient(90deg,#1A4621_0%,#106B37_55%,#34B04A_100%)] will-change-transform"
+              style={{ transform: prefersReducedMotion ? 'scaleX(1)' : 'scaleX(0.03)' }}
             />
+
+            {/* 3 Desktop Column Junction Ticks Igniting as the Rail Passes */}
+            {[0, 1, 2].map((idx) => {
+              const isLit = unlockedCount > idx;
+              const leftPos = idx === 0 ? '0%' : idx === 1 ? '33.333%' : '66.666%';
+              return (
+                <span
+                  key={idx}
+                  style={{ left: leftPos }}
+                  className={`pointer-events-none absolute top-1/2 hidden h-2 w-2 -translate-x-1/2 -translate-y-1/2 rounded-full border transition-colors duration-300 md:block ${
+                    isLit
+                      ? 'border-[#1A4621] bg-[#34B04A]'
+                      : 'border-[#CCEBD2] bg-white'
+                  }`}
+                />
+              );
+            })}
+
+            {/* Live Leading Emerald Cursor Node Riding the Sweeping Rail */}
+            {!prefersReducedMotion && (
+              <div
+                ref={railDotRef}
+                className="pointer-events-none absolute top-1/2 z-10 h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-[#34B04A] bg-white opacity-0 shadow-[0_0_12px_rgba(52,176,74,0.8)] will-change-[left,opacity]"
+                style={{ left: '3%' }}
+              />
+            )}
           </div>
 
-          <div className="grid grid-cols-1 divide-y divide-[#CCEBD2] border-b border-[#CCEBD2] md:grid-cols-3 md:divide-x md:divide-y-0">
-            {dict.eligibility.columns.map((col, idx) => (
-              <motion.div
-                key={col.label}
-                initial={
-                  prefersReducedMotion
-                    ? false
-                    : { opacity: 0, y: 14, clipPath: 'inset(0 0 24% 0)' }
-                }
-                whileInView={{ opacity: 1, y: 0, clipPath: 'inset(0 0 0% 0)' }}
-                viewport={{ once: true, amount: 0.2 }}
-                transition={{
-                  duration: 0.5,
-                  delay: prefersReducedMotion ? 0 : idx * 0.08,
-                  ease: [0.16, 1, 0.3, 1],
-                }}
-                className="flex flex-col justify-between py-5 md:px-7 md:py-7 first:md:pl-0 last:md:pr-0"
-              >
-                <div>
-                  <h3 className="text-sm font-bold text-[#106B37]">{col.label}</h3>
-                  <p className="mt-2 text-base font-semibold leading-relaxed text-[#231F20] sm:text-lg md:mt-4">
-                    {col.value}
-                  </p>
+          <div
+            onMouseLeave={() => setHoveredCol(null)}
+            className="grid grid-cols-1 divide-y divide-[#CCEBD2] border-b border-[#CCEBD2] md:grid-cols-3 md:divide-y-0"
+          >
+            {dict.eligibility.columns.map((col, idx) => {
+              const isUnlocked = Boolean(prefersReducedMotion) || unlockedCount > idx;
+              const isHovered = hoveredCol === idx;
+              const hasDivider = idx > 0;
+
+              return (
+                <div
+                  key={col.label}
+                  onMouseEnter={() => setHoveredCol(idx)}
+                  className={`group relative flex flex-col justify-between py-5 transition-[background-color] duration-300 md:px-7 md:py-7 first:md:pl-4 last:md:pr-4 ${
+                    isHovered ? 'bg-[#EBF7ED]/55' : 'bg-transparent'
+                  }`}
+                >
+                  {/* Desktop Vertical Hairline Divider Drawing Downward from Top Rail on Unlock */}
+                  {hasDivider && (
+                    <span
+                      aria-hidden="true"
+                      className="pointer-events-none absolute top-0 bottom-0 left-0 hidden w-px origin-top bg-[#CCEBD2] transition-transform duration-600 ease-[cubic-bezier(0.16,1,0.3,1)] md:block"
+                      style={{
+                        transform: isUnlocked ? 'scaleY(1)' : 'scaleY(0.15)',
+                      }}
+                    />
+                  )}
+
+                  {/* Gliding Top Emerald Spotlight Bar on Hover */}
+                  {isHovered && !prefersReducedMotion && (
+                    <motion.span
+                      layoutId="eligibilityHoverBar"
+                      transition={{ type: 'spring', stiffness: 360, damping: 30, mass: 0.7 }}
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-x-0 top-0 hidden h-[2.5px] bg-[#34B04A] md:block"
+                    />
+                  )}
+
+                  <div
+                    className="transition-[opacity,transform] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)]"
+                    style={{
+                      opacity: isUnlocked ? 1 : 0.34,
+                      transform: isUnlocked ? 'translate3d(0, 0, 0)' : 'translate3d(0, 10px, 0)',
+                    }}
+                  >
+                    <h3 className="text-sm font-bold text-[#106B37]">{col.label}</h3>
+                    <p className="mt-2 text-base font-semibold leading-relaxed text-[#231F20] sm:text-lg md:mt-4">
+                      {col.value}
+                    </p>
+                  </div>
+
+                  {/* Animated Self-Drawing Checkmark + One-Shot Emerald Confirmation Pulse */}
+                  <div
+                    className="mt-3 flex items-center gap-2 text-xs font-semibold transition-[opacity,transform,color] duration-400 md:mt-6"
+                    style={{
+                      opacity: isUnlocked ? 1 : 0.45,
+                      transform: isHovered ? 'translate3d(3px, 0, 0)' : 'translate3d(0, 0, 0)',
+                    }}
+                  >
+                    <span
+                      key={isUnlocked ? `check-lit-${idx}` : `check-wait-${idx}`}
+                      className={`inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full border transition-colors duration-300 ${
+                        isUnlocked
+                          ? `border-[#34B04A] bg-[#EBF7ED] ${!prefersReducedMotion ? 'yes-confirm-pulse' : ''}`
+                          : 'border-[#CCEBD2] bg-white'
+                      }`}
+                      aria-hidden="true"
+                    >
+                      <svg viewBox="0 0 14 14" fill="none" className="h-3 w-3">
+                        <path
+                          d="M2.6 7.3L5.6 10.2L11.4 4.1"
+                          stroke={isUnlocked ? '#1A4621' : '#CCEBD2'}
+                          strokeWidth="2.1"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          pathLength={1}
+                          strokeDasharray={1}
+                          strokeDashoffset={isUnlocked ? 0 : 1}
+                          style={{
+                            transition: prefersReducedMotion
+                              ? 'none'
+                              : 'stroke-dashoffset 480ms cubic-bezier(0.16, 1, 0.3, 1) 80ms, stroke 240ms ease',
+                          }}
+                        />
+                      </svg>
+                    </span>
+                    <span className={isUnlocked ? 'text-[#106B37]' : 'text-[#4F4C4D]'}>
+                      Prime YES
+                    </span>
+                  </div>
                 </div>
-                <div className="mt-3 flex items-center gap-2 text-xs font-semibold text-[#106B37] md:mt-6">
-                  <CheckCircle2 className="h-4 w-4 text-[#34B04A]" aria-hidden="true" />
-                  <span>Prime YES</span>
-                </div>
-              </motion.div>
-            ))}
+              );
+            })}
           </div>
         </div>
 
