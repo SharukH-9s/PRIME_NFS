@@ -385,16 +385,17 @@ export function Header() {
             className="flex items-center justify-between gap-2 border-t border-[#CCEBD2]/70 px-3 py-1 sm:px-5 lg:hidden"
             aria-label={lang === 'bn' ? 'সেকশন ও পাতা নেভিগেশন' : 'Section and page navigation'}
           >
-            <div className="no-scrollbar flex min-w-0 flex-1 items-center gap-1 overflow-x-auto pr-5 [mask-image:linear-gradient(90deg,#000_86%,transparent_100%)]">
+            <div className="no-scrollbar flex min-w-0 flex-1 items-center gap-1 overflow-x-auto">
               {navItems.map((link) => {
                 const isActive = isNavItemActive(link);
+                const hideOnPhone = link.id === 'about' || link.id === 'contact';
                 return (
                   <button
                     key={link.id}
                     type="button"
                     onClick={() => handleRouteNav(link.route, link.hash)}
                     aria-current={isActive ? (link.route === '/' ? 'location' : 'page') : undefined}
-                    className={`relative min-h-8 min-w-fit shrink-0 cursor-pointer whitespace-nowrap rounded-full px-2.5 py-1 text-xs transition-colors ${
+                    className={`${hideOnPhone ? 'hidden sm:inline-flex' : 'inline-flex'} relative min-h-8 min-w-fit shrink-0 cursor-pointer items-center whitespace-nowrap rounded-full px-2.5 py-1 text-xs transition-colors ${
                       isActive
                         ? 'bg-[#EBF7ED] font-bold text-[#1A4621]'
                         : 'font-medium text-[#4F4C4D] hover:text-[#1A4621]'
