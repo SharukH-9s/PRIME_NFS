@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ArrowRight, ArrowUpRight, X } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, Home, X } from 'lucide-react';
 import { useLang } from '../../context/LangContext';
 import { useRouter, type RoutePath } from '../../context/RouterContext';
 import { APP_CONFIG } from '../../data/config';
@@ -341,13 +341,29 @@ export function Header() {
                 })}
               </div>
 
+              {/* Phone-only small Home icon button (replaces Register CTA on < sm) */}
+              <button
+                type="button"
+                onClick={() => handleRouteNav('/', 'hero')}
+                aria-label={dict.nav.homeLabel}
+                title={dict.nav.homeLabel}
+                className={`inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full border transition-colors duration-200 sm:hidden ${
+                  route === '/'
+                    ? 'border-[#34B04A]/65 bg-[#EBF7ED] text-[#1A4621]'
+                    : 'border-[#CCEBD2] bg-white text-[#1A4621] hover:border-[#106B37] hover:bg-[#EBF7ED]'
+                }`}
+              >
+                <Home className="h-4 w-4" aria-hidden="true" />
+              </button>
+
+              {/* Tablet & Desktop Primary CTA */}
               <button
                 type="button"
                 onClick={() => handleRouteNav('/', 'register')}
-                className="inline-flex min-h-9 min-w-fit cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full bg-[#34B04A] px-2.5 py-1.5 text-[11px] font-bold text-[#231F20] shadow-[0_6px_16px_-6px_rgba(26,70,33,0.42)] transition-[transform,background-color] duration-200 hover:bg-[#2C9E40] active:scale-[0.98] sm:min-h-10 sm:px-5 sm:py-1.5 sm:text-[13.5px]"
+                className="hidden min-h-10 min-w-fit cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full bg-[#34B04A] px-5 py-1.5 text-[13.5px] font-bold text-[#231F20] shadow-[0_6px_16px_-6px_rgba(26,70,33,0.42)] transition-[transform,background-color] duration-200 hover:bg-[#2C9E40] active:scale-[0.98] sm:inline-flex"
               >
                 <span>{dict.nav.cta}</span>
-                <ArrowRight className="hidden h-3.5 w-3.5 sm:inline" aria-hidden="true" />
+                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
               </button>
 
               <button

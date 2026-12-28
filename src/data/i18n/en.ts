@@ -31,7 +31,7 @@ export const en: Dictionary = {
       { route: '/about', label: 'About us', summary: 'Prime YES vision, full features & stories' },
       { route: '/contact', label: 'Contact us', summary: '24/7 helpline 16218 & charges/terms' },
     ],
-    cta: 'Register',
+    cta: 'Apply Now',
     langToggleAria: 'Switch language between Bangla and English',
     menuOpenLabel: 'Open menu',
     menuCloseLabel: 'Close menu',
