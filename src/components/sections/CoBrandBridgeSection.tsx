@@ -82,7 +82,7 @@ export function CoBrandBridgeSection() {
   return (
     <div
       ref={wrapRef}
-      className="relative -mb-px overflow-hidden bg-[#092710] text-[#231F20]"
+      className="relative -mt-px -mb-px overflow-hidden bg-[#092710] text-[#231F20]"
     >
       {/* Top -21deg Dark-to-Light Cut Surface Flowing Tightly into #what Studio */}
       <div

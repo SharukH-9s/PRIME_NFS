@@ -222,15 +222,6 @@ export function HeroSection() {
             }}
           />
 
-          {/* Editorial Bottom Floor Scrim (WCAG AAA contrast for H1/CTAs + seamless #092710 join into Chapter 02) */}
-          <div
-            className="absolute inset-x-0 bottom-0 h-[62%] lg:h-[52%]"
-            style={{
-              background:
-                'linear-gradient(180deg, rgba(9,39,16,0) 0%, rgba(9,39,16,0.48) 38%, rgba(9,39,16,0.92) 74%, #092710 95%)',
-            }}
-          />
-
           {/* Subtle Geometric Corner Outline Echoing Prime Yes mnemonic Dynamic_2.mp4 */}
           <svg
             viewBox="0 0 400 400"
@@ -252,6 +243,16 @@ export function HeroSection() {
             />
           </svg>
         </motion.div>
+
+        {/* Untransformed Editorial Bottom Floor Scrim (Overshoots -bottom-2 outside scaled photo layer -> zero DPI seam) */}
+        <div
+          className="pointer-events-none absolute -inset-x-1 -bottom-2 z-[5] h-[66%] lg:h-[56%]"
+          style={{
+            background:
+              'linear-gradient(180deg, rgba(9,39,16,0) 0%, rgba(9,39,16,0.46) 30%, rgba(9,39,16,0.9) 62%, #092710 82%, #092710 100%)',
+          }}
+          aria-hidden="true"
+        />
 
         {/* Official Client 3-Row Bangla Mnemonic Housed in an Architectural -21deg Emerald Ribbon */}
         <div className="pointer-events-none relative flex min-h-[180px] flex-1 items-center justify-center py-2 sm:min-h-[220px] lg:static lg:min-h-0 lg:flex-none lg:p-0">
@@ -362,9 +363,9 @@ export function HeroSection() {
           </div>
         </div>
 
-        {/* Bottom Hairline Chapter Progress Bar Across Pinned Hero (Subtle Emerald, Fades Out Before Bridge Cut) */}
+        {/* Bottom Hairline Chapter Progress Bar Across Pinned Hero (Transparent track so zero white seam appears) */}
         <div
-          className="pointer-events-none absolute inset-x-0 bottom-0 z-20 hidden h-[2.5px] bg-white/10 transition-opacity duration-200 lg:block"
+          className="pointer-events-none absolute inset-x-0 bottom-0 z-20 hidden h-[2.5px] bg-transparent transition-opacity duration-200 lg:block"
           aria-hidden="true"
         >
           <div
