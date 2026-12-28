@@ -238,20 +238,20 @@ export function Header() {
       >
         <div
           data-rubber-header
-          className={`pointer-events-auto relative mx-auto max-w-7xl overflow-hidden rounded-[24px] border text-[#231F20] transition-[background-color,border-color,box-shadow] duration-200 lg:rounded-full ${
+          className={`pointer-events-auto relative mx-auto max-w-7xl overflow-hidden rounded-full border text-[#231F20] transition-[background-color,border-color,box-shadow] duration-200 sm:rounded-[24px] lg:rounded-full ${
             isScrolled
               ? 'border-[#CCEBD2] bg-white/[0.98] shadow-[0_14px_34px_-10px_rgba(14,43,20,0.28)]'
               : 'border-white/55 bg-[#F8FCF9]/[0.97] shadow-[0_10px_28px_-10px_rgba(14,43,20,0.22)]'
           }`}
         >
           {/* Primary Floating Pill Row (3-column balance on desktop matching GolfMaster) */}
-          <div className="flex items-center justify-between gap-2 px-3.5 py-1.5 sm:gap-4 sm:px-5 sm:py-2 lg:grid lg:grid-cols-[1fr_auto_1fr] lg:px-6">
+          <div className="flex items-center justify-between gap-1.5 px-2.5 py-1.5 sm:gap-4 sm:px-5 sm:py-2 lg:grid lg:grid-cols-[1fr_auto_1fr] lg:px-6">
             {/* Left: Co-Branded Prime Bank (BN/EN) + Prime YES Lockup */}
             <div className="flex min-w-0 items-center justify-start">
               <button
                 type="button"
                 onClick={() => handleRouteNav('/', 'hero')}
-                className="flex shrink-0 cursor-pointer items-center gap-2 rounded-full py-0.5 pl-0.5 pr-1 transition-opacity duration-200 hover:opacity-85 sm:gap-2.5"
+                className="flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full py-0.5 pl-0.5 pr-0.5 transition-opacity duration-200 hover:opacity-85 sm:gap-2.5 sm:pr-1"
                 aria-label={`${dict.nav.bankLogoAlt} — ${dict.nav.yesLogoAlt}`}
               >
                 <img
@@ -259,15 +259,15 @@ export function Header() {
                   alt={dict.nav.bankLogoAlt}
                   width={1057}
                   height={155}
-                  className="h-[15px] w-auto object-contain sm:h-[18px]"
+                  className="h-[13px] w-auto object-contain sm:h-[18px]"
                 />
-                <span className="h-4 w-px shrink-0 bg-[#CCEBD2] sm:h-5" aria-hidden="true" />
+                <span className="h-3.5 w-px shrink-0 bg-[#CCEBD2] sm:h-5" aria-hidden="true" />
                 <img
                   src="/assets/prime-yes-logo.png"
                   alt={dict.nav.yesLogoAlt}
                   width={1672}
                   height={796}
-                  className="h-[22px] w-auto object-contain sm:h-[26px]"
+                  className="h-[19px] w-auto object-contain sm:h-[26px]"
                 />
               </button>
             </div>
@@ -314,10 +314,10 @@ export function Header() {
               })}
             </nav>
 
-            {/* Right Controls: Language Switcher + Primary CTA + Desktop & Mobile Chapter Menu Button */}
-            <div className="flex shrink-0 items-center justify-end gap-2 sm:gap-2.5">
+            {/* Right Controls: Compact Language Switcher + Primary CTA + Chapter Menu Button */}
+            <div className="flex shrink-0 items-center justify-end gap-1.5 sm:gap-2.5">
               <div
-                className="hidden items-center rounded-full border border-[#CCEBD2] bg-[#EBF7ED] p-0.5 sm:inline-flex"
+                className="inline-flex items-center rounded-full border border-[#CCEBD2] bg-[#EBF7ED] p-[2px] sm:p-0.5"
                 role="group"
                 aria-label={dict.nav.langToggleAria}
               >
@@ -329,7 +329,7 @@ export function Header() {
                       type="button"
                       onClick={() => setLang(code)}
                       aria-pressed={active}
-                      className={`min-h-7 min-w-fit cursor-pointer whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs transition-colors duration-200 ${
+                      className={`min-h-6 min-w-fit cursor-pointer whitespace-nowrap rounded-full px-1.5 py-0.5 text-[10px] leading-none transition-colors duration-200 sm:min-h-7 sm:px-2.5 sm:text-xs ${
                         active
                           ? 'bg-white font-bold text-[#1A4621] shadow-[0_1px_3px_rgba(26,70,33,0.16)] ring-1 ring-[#CCEBD2]'
                           : 'font-medium text-[#4F4C4D] hover:text-[#1A4621]'
@@ -344,7 +344,7 @@ export function Header() {
               <button
                 type="button"
                 onClick={() => handleRouteNav('/', 'register')}
-                className="inline-flex min-h-11 min-w-fit cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full bg-[#34B04A] px-3.5 py-2 text-xs font-bold text-[#231F20] shadow-[0_6px_16px_-6px_rgba(26,70,33,0.42)] transition-[transform,background-color] duration-200 hover:bg-[#2C9E40] active:scale-[0.98] sm:min-h-10 sm:px-5 sm:py-1.5 sm:text-[13.5px]"
+                className="inline-flex min-h-9 min-w-fit cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full bg-[#34B04A] px-2.5 py-1.5 text-[11px] font-bold text-[#231F20] shadow-[0_6px_16px_-6px_rgba(26,70,33,0.42)] transition-[transform,background-color] duration-200 hover:bg-[#2C9E40] active:scale-[0.98] sm:min-h-10 sm:px-5 sm:py-1.5 sm:text-[13.5px]"
               >
                 <span>{dict.nav.cta}</span>
                 <ArrowRight className="hidden h-3.5 w-3.5 sm:inline" aria-hidden="true" />
@@ -358,7 +358,7 @@ export function Header() {
                 aria-expanded={menuOpen}
                 aria-controls="chapter-drawer"
                 title={dict.nav.menuTitle}
-                className="inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full border border-[#CCEBD2] bg-white text-[#1A4621] transition-colors duration-200 hover:border-[#106B37] hover:bg-[#EBF7ED] sm:h-10 sm:w-10"
+                className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full border border-[#CCEBD2] bg-white text-[#1A4621] transition-colors duration-200 hover:border-[#106B37] hover:bg-[#EBF7ED] sm:h-10 sm:w-10"
               >
                 {menuOpen ? (
                   <X className="h-4 w-4" />
@@ -380,53 +380,27 @@ export function Header() {
             </div>
           </div>
 
-          {/* Mobile / Tablet Scrollable Hybrid Strip (+ Language Switcher on < sm) */}
+          {/* Tablet-Only Secondary Hybrid Strip (Hidden on phone < sm & desktop lg+) */}
           <nav
-            className="flex items-center justify-between gap-2 border-t border-[#CCEBD2]/70 px-3 py-1 sm:px-5 lg:hidden"
+            className="hidden items-center justify-between gap-2 border-t border-[#CCEBD2]/70 px-5 py-1 sm:flex lg:hidden"
             aria-label={lang === 'bn' ? 'সেকশন ও পাতা নেভিগেশন' : 'Section and page navigation'}
           >
             <div className="no-scrollbar flex min-w-0 flex-1 items-center gap-1 overflow-x-auto">
               {navItems.map((link) => {
                 const isActive = isNavItemActive(link);
-                const hideOnPhone = link.id === 'about' || link.id === 'contact';
                 return (
                   <button
                     key={link.id}
                     type="button"
                     onClick={() => handleRouteNav(link.route, link.hash)}
                     aria-current={isActive ? (link.route === '/' ? 'location' : 'page') : undefined}
-                    className={`${hideOnPhone ? 'hidden sm:inline-flex' : 'inline-flex'} relative min-h-8 min-w-fit shrink-0 cursor-pointer items-center whitespace-nowrap rounded-full px-2.5 py-1 text-xs transition-colors ${
+                    className={`relative inline-flex min-h-8 min-w-fit shrink-0 cursor-pointer items-center whitespace-nowrap rounded-full px-2.5 py-1 text-xs transition-colors ${
                       isActive
                         ? 'bg-[#EBF7ED] font-bold text-[#1A4621]'
                         : 'font-medium text-[#4F4C4D] hover:text-[#1A4621]'
                     }`}
                   >
                     {link.label}
-                  </button>
-                );
-              })}
-            </div>
-
-            <div
-              className="inline-flex shrink-0 items-center rounded-full border border-[#CCEBD2] bg-[#EBF7ED] p-0.5 sm:hidden"
-              role="group"
-              aria-label={dict.nav.langToggleAria}
-            >
-              {(['bn', 'en'] as const).map((code) => {
-                const active = lang === code;
-                return (
-                  <button
-                    key={code}
-                    type="button"
-                    onClick={() => setLang(code)}
-                    aria-pressed={active}
-                    className={`min-h-6 min-w-fit cursor-pointer whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] transition-colors duration-200 ${
-                      active
-                        ? 'bg-white font-bold text-[#1A4621] shadow-[0_1px_3px_rgba(26,70,33,0.16)] ring-1 ring-[#CCEBD2]'
-                        : 'font-medium text-[#4F4C4D]'
-                    }`}
-                  >
-                    {code === 'bn' ? 'বাংলা' : 'EN'}
                   </button>
                 );
               })}
