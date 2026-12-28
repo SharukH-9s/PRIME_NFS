@@ -37,6 +37,12 @@ function easeOutCubic(t: number): number {
   return 1 - Math.pow(1 - t, 3);
 }
 
+/** Smooth cosine S-curve for fluid, jitter-free touch sliding on phones */
+function smoothSineRise(t: number): number {
+  const c = clamp01(t);
+  return 0.5 - 0.5 * Math.cos(Math.PI * c);
+}
+
 /** Magnetic pull-in S-curve: calm release -> brisk upward pull -> crisp magnetic lock-in */
 function magneticRise(t: number): number {
   const c = clamp01(t);
@@ -126,14 +132,16 @@ export function BenefitStackingDeck({
 
     const total = cards.length;
     const totalSteps = Math.max(1, total - 1);
-    const stepLipPx = isDesktop ? STEP_LIP_PX : 9;
-    const waitGapPx = isDesktop ? WAIT_GAP_PX : 276;
-    const maxWaitY = isDesktop ? 324 : 332;
-    const entryExtraY = isDesktop ? 190 : 150;
+    const stepLipPx = isDesktop ? STEP_LIP_PX : 8;
+    const waitGapPx = isDesktop ? WAIT_GAP_PX : 262;
+    const maxWaitY = isDesktop ? 324 : 316;
+    const entryExtraY = isDesktop ? 190 : 120;
+    const startP = isDesktop ? STACK_START_P : 0.03;
+    const endP = isDesktop ? STACK_END_P : 0.97;
 
     const applyProgress = (rawP: number) => {
       const p = clamp01(rawP);
-      const norm = clamp01((p - STACK_START_P) / (STACK_END_P - STACK_START_P));
+      const norm = clamp01((p - startP) / (endP - startP));
       const deckProgress = norm * totalSteps; // 0 .. 6
 
       // Rise progress [0..1] for each card k=1..total-1
@@ -160,15 +168,15 @@ export function BenefitStackingDeck({
         }
 
         const clampedDepth = Math.min(depth, 5);
-        const tuckScale = 1 - clampedDepth * (isDesktop ? 0.022 : 0.018);
-        // Subtle 3.5px magnetic cushion recoil as the incoming folio above seats into place
+        const tuckScale = 1 - clampedDepth * (isDesktop ? 0.022 : 0.016);
+        // Subtle magnetic cushion recoil as the incoming folio above seats into place
         const nextRise = i + 1 < total ? rises[i + 1] : 0;
         const seatPulse =
           nextRise > 0.74
-            ? Math.sin(clamp01((nextRise - 0.74) / 0.26) * Math.PI) * 3.5
+            ? Math.sin(clamp01((nextRise - 0.74) / 0.26) * Math.PI) * (isDesktop ? 3.5 : 2)
             : 0;
-        const tuckShiftY = -clampedDepth * (isDesktop ? 3 : 2.2) + seatPulse;
-        const tuckTiltX = -clampedDepth * 0.9;
+        const tuckShiftY = -clampedDepth * (isDesktop ? 3 : 2) + seatPulse;
+        const tuckTiltX = -clampedDepth * (isDesktop ? 0.9 : 0.5);
         const stackY = i * stepLipPx;
 
         if (i === 0) {
@@ -178,10 +186,10 @@ export function BenefitStackingDeck({
         } else {
           const waitY = Math.min(maxWaitY, (i - 1) * stepLipPx + waitGapPx);
           const rise = rises[i];
-          const riseMag = magneticRise(rise);
-          // Incoming folio accelerates upward via magnetic S-curve from 3D pitch (8.5deg -> 0deg)
-          const incomingScale = 0.95 + 0.05 * riseMag;
-          const incomingPitch = (1 - riseMag) * 8.5;
+          const riseMag = isDesktop ? magneticRise(rise) : smoothSineRise(rise);
+          // Incoming folio glides smoothly upward with subtle 3D pitch settling to 0deg
+          const incomingScale = (isDesktop ? 0.95 : 0.965) + (isDesktop ? 0.05 : 0.035) * riseMag;
+          const incomingPitch = (1 - riseMag) * (isDesktop ? 8.5 : 4.5);
           const combinedScale = incomingScale * tuckScale;
           const combinedPitch = incomingPitch + tuckTiltX;
 
@@ -260,9 +268,10 @@ export function BenefitStackingDeck({
     const st = ScrollTrigger.create({
       trigger: container,
       start: 'top top',
-      end: 'bottom bottom',
-      scrub: 0.14,
+      end: () => `+=${Math.max(1, container.offsetHeight - pinEl.offsetHeight)}`,
+      scrub: isDesktop ? 0.14 : 0.28,
       animation: scrubTween,
+      invalidateOnRefresh: true,
       refreshPriority: 0,
       onUpdate: (self) => {
         const rawP = self.progress;
@@ -342,11 +351,9 @@ export function BenefitStackingDeck({
         className="relative"
         style={
           usePinnedStage
-            ? {
-                height: isDesktop
-                  ? 'calc(max(100dvh, 720px) + 3300px)'
-                  : 'calc(100dvh + 2200px)',
-              }
+            ? isDesktop
+              ? { height: 'calc(max(100dvh, 720px) + 3300px)' }
+              : { paddingBottom: '1850px' }
             : undefined
         }
       >
@@ -354,7 +361,7 @@ export function BenefitStackingDeck({
           ref={pinRef}
           className={
             usePinnedStage
-              ? 'sticky top-0 flex h-[100dvh] flex-col justify-start pb-4 pt-[72px] sm:pt-28 lg:h-[max(100dvh,720px)] lg:justify-center lg:pb-10 lg:pt-24'
+              ? 'sticky top-0 flex flex-col justify-start pb-2 pt-[70px] sm:pt-28 lg:h-[max(100dvh,720px)] lg:justify-center lg:pb-10 lg:pt-24'
               : 'pb-2 pt-10 sm:pb-4 sm:pt-16'
           }
         >
@@ -487,7 +494,7 @@ export function BenefitStackingDeck({
                 style={usePinnedStage ? { perspective: '1400px' } : undefined}
                 className={
                   usePinnedStage
-                    ? 'relative h-[calc(100dvh-238px)] min-h-[340px] w-full overflow-x-visible overflow-y-clip sm:h-[460px] lg:h-[564px]'
+                    ? 'relative h-[328px] w-full overflow-x-visible overflow-y-clip sm:h-[420px] lg:h-[564px]'
                     : 'relative space-y-3.5 sm:space-y-5'
                 }
               >
@@ -612,9 +619,9 @@ export function BenefitStackingDeck({
       </div>
     </div>
 
-    {/* Mobile / Tablet Footnote & Direct /about CTA (Placed cleanly below pinned runway so mobile deck gets full viewport) */}
+    {/* Mobile / Tablet Footnote & Direct /about CTA (Tightly seated right under Card 07) */}
     <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:hidden">
-      <div className="mt-4 flex flex-col items-start justify-between gap-3.5 border-t border-[#CCEBD2] pt-5 sm:mt-6 sm:flex-row sm:items-center sm:gap-4 sm:pt-6">
+      <div className="mt-2 flex flex-col items-start justify-between gap-3 border-t border-[#CCEBD2] pt-4 sm:mt-4 sm:flex-row sm:items-center sm:gap-4 sm:pt-5">
         <p className="text-sm text-[#4F4C4D]">{dict.benefits.footnote}</p>
         <button
           type="button"

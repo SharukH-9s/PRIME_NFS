@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { memo, useEffect, useId, useRef, useState } from 'react';
 import type { Language } from '../../data/config';
 
 export interface BenefitMicroSceneProps {
@@ -1164,7 +1164,7 @@ function TrainingMentorshipScene({
   );
 }
 
-export function BenefitMicroScene({
+export const BenefitMicroScene = memo(function BenefitMicroScene({
   id,
   active,
   lang,
@@ -1197,4 +1197,4 @@ export function BenefitMicroScene({
         <TrainingMentorshipScene active={active} lang={lang} reducedMotion={reducedMotion} />
       );
   }
-}
+});
