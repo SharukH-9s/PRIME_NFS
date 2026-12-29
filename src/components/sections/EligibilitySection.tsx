@@ -197,46 +197,6 @@ export function EligibilitySection() {
                       {col.value}
                     </p>
                   </div>
-
-                  {/* Animated Self-Drawing Checkmark + One-Shot Emerald Confirmation Pulse */}
-                  <div
-                    className="mt-3 flex items-center gap-2 text-xs font-semibold transition-[opacity,transform,color] duration-400 md:mt-6"
-                    style={{
-                      opacity: isUnlocked ? 1 : 0.45,
-                      transform: isHovered ? 'translate3d(3px, 0, 0)' : 'translate3d(0, 0, 0)',
-                    }}
-                  >
-                    <span
-                      key={isUnlocked ? `check-lit-${idx}` : `check-wait-${idx}`}
-                      className={`inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full border transition-colors duration-300 ${
-                        isUnlocked
-                          ? `border-[#34B04A] bg-[#EBF7ED] ${!prefersReducedMotion ? 'yes-confirm-pulse' : ''}`
-                          : 'border-[#CCEBD2] bg-white'
-                      }`}
-                      aria-hidden="true"
-                    >
-                      <svg viewBox="0 0 14 14" fill="none" className="h-3 w-3">
-                        <path
-                          d="M2.6 7.3L5.6 10.2L11.4 4.1"
-                          stroke={isUnlocked ? '#1A4621' : '#CCEBD2'}
-                          strokeWidth="2.1"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          pathLength={1}
-                          strokeDasharray={1}
-                          strokeDashoffset={isUnlocked ? 0 : 1}
-                          style={{
-                            transition: prefersReducedMotion
-                              ? 'none'
-                              : 'stroke-dashoffset 480ms cubic-bezier(0.16, 1, 0.3, 1) 80ms, stroke 240ms ease',
-                          }}
-                        />
-                      </svg>
-                    </span>
-                    <span className={isUnlocked ? 'text-[#106B37]' : 'text-[#4F4C4D]'}>
-                      Prime YES
-                    </span>
-                  </div>
                 </div>
               );
             })}
