@@ -298,8 +298,18 @@ export function PrimeYesStudioStage({
       // SVG line: (260, 860) -> (1420, 414) in 1440x900 viewBox
       const stageWidth = outerStageRef.current?.clientWidth || window.innerWidth || 1440;
       const stageHeight = outerStageRef.current?.clientHeight || window.innerHeight || 900;
+      // On portrait phones, drive scale from width (only clamping for ultra-short viewports < 380px)
+      // so mobile browser URL-bar height changes never jump the props' size or position.
       const mobileScale = isMobile
-        ? Math.min(0.88, Math.max(0.54, Math.min((stageWidth - 12) / 560, (stageHeight - 68) / 420)))
+        ? Math.min(
+            0.84,
+            Math.max(
+              0.54,
+              stageHeight < 380
+                ? Math.min((stageWidth - 12) / 560, (stageHeight - 56) / 390)
+                : (stageWidth - 12) / 560,
+            ),
+          )
         : 1;
 
       if (opticalFrameRef.current) {
@@ -311,7 +321,9 @@ export function PrimeYesStudioStage({
       }
 
       const anchorX = isMobile ? stageWidth * 0.5 : stageWidth * 0.66;
-      const anchorY = isMobile ? stageHeight * 0.39 : stageHeight * 0.5;
+      const anchorY = isMobile
+        ? opticalFrameRef.current?.offsetTop || Math.min(228, Math.max(176, stageHeight * 0.38))
+        : stageHeight * 0.5;
 
       const svgScale = Math.max(stageWidth / 1440, stageHeight / 900);
       const svgOffX = (stageWidth - 1440 * svgScale) / 2;
@@ -753,12 +765,12 @@ export function PrimeYesStudioStage({
         />
       </svg>
 
-      {/* Optical Studio Stage Frame (Right-Centered 66% x 50% on Desktop; Centered Scaled Studio on Mobile) */}
+      {/* Optical Studio Stage Frame (Right-Centered 66% x 50% on Desktop; Stable svh-Anchored Studio on Mobile) */}
       <div
         ref={opticalFrameRef}
         className={
           isMobile
-            ? 'absolute top-[39%] left-[50%] h-[500px] w-[580px] origin-center will-change-transform'
+            ? 'absolute top-[clamp(176px,28svh,228px)] left-[50%] h-[500px] w-[580px] origin-center will-change-transform'
             : 'absolute top-[50%] left-[66%] h-[min(78vh,620px)] w-[min(56vw,780px)] -translate-x-1/2 -translate-y-1/2'
         }
       >
