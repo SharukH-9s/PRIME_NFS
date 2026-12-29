@@ -303,9 +303,11 @@ export function PrimeYesStudioStage({
         : 1;
 
       if (opticalFrameRef.current) {
+        // Tailwind v4's -translate-x-1/2 -translate-y-1/2 uses CSS `translate`, so keep `transform`
+        // empty on desktop to avoid double-translating the stage frame by -100%/-100%.
         opticalFrameRef.current.style.transform = isMobile
           ? `translate3d(-50%, -50%, 0) scale(${mobileScale.toFixed(4)})`
-          : 'translate3d(-50%, -50%, 0)';
+          : '';
       }
 
       const anchorX = isMobile ? stageWidth * 0.5 : stageWidth * 0.66;
