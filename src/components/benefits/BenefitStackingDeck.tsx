@@ -297,17 +297,18 @@ export function BenefitStackingDeck({
       setActiveIndex((prev) => (prev === nextActive ? prev : nextActive));
     };
 
-    // Establish calm resting frame at p = 0 before user scrolls into the sticky runway
-    applyProgress(0);
-
-    // Lightweight 140ms damped proxy tween keeps magnetic transitions crisp with zero fixed-pin snap
+    // Explicit fromTo(0 -> 1) prevents GSAP refresh from ever corrupting or rewinding scrubProxy.p
     const scrubProxy = { p: 0 };
-    const scrubTween = gsap.to(scrubProxy, {
-      p: 1,
-      ease: 'none',
-      paused: true,
-      onUpdate: () => applyProgress(scrubProxy.p),
-    });
+    const scrubTween = gsap.fromTo(
+      scrubProxy,
+      { p: 0 },
+      {
+        p: 1,
+        ease: 'none',
+        paused: true,
+        onUpdate: () => applyProgress(scrubProxy.p),
+      },
+    );
 
     // Lenis-native directional upward magnetic lock-in on scroll rest (never fights active wheel/drag)
     let snapTimer = 0;
@@ -333,8 +334,15 @@ export function BenefitStackingDeck({
       end: () => `+=${Math.max(1, container.offsetHeight - pinEl.offsetHeight)}`,
       scrub: isDesktop ? 0.14 : 0.12,
       animation: scrubTween,
-      invalidateOnRefresh: true,
       refreshPriority: 0,
+      onLeave: () => {
+        scrubProxy.p = 1;
+        applyProgress(1);
+      },
+      onRefresh: (self) => {
+        scrubProxy.p = self.progress;
+        applyProgress(self.progress);
+      },
       onUpdate: (self) => {
         const rawP = self.progress;
         const delta = rawP - lastRawP;
@@ -392,11 +400,15 @@ export function BenefitStackingDeck({
 
     scrollTriggerRef.current = st;
 
-    // Keep ScrollTrigger synced if pinRef height changes (e.g., BN <-> EN language switch or font load)
+    // Keep ScrollTrigger synced only when pinRef height meaningfully changes (e.g., BN <-> EN switch)
     let refreshRaf = 0;
+    let lastPinHeight = pinEl.offsetHeight;
     const resizeObserver =
       typeof ResizeObserver !== 'undefined'
         ? new ResizeObserver(() => {
+            const nextHeight = pinEl.offsetHeight;
+            if (Math.abs(nextHeight - lastPinHeight) < 4) return;
+            lastPinHeight = nextHeight;
             if (refreshRaf) return;
             refreshRaf = window.requestAnimationFrame(() => {
               refreshRaf = 0;
@@ -407,6 +419,9 @@ export function BenefitStackingDeck({
     resizeObserver?.observe(pinEl);
 
     ScrollTrigger.refresh();
+    scrubProxy.p = st.progress;
+    scrubTween.progress(st.progress);
+    applyProgress(st.progress);
 
     return () => {
       if (refreshRaf) window.cancelAnimationFrame(refreshRaf);

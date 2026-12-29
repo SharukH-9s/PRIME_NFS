@@ -178,17 +178,21 @@ export function StoryJourneySection() {
     // Initialize clean establishing frame at p = 0
     applyStageFrame(0, 0);
 
-    // Drive studio progress through a scrubbed GSAP proxy tween for slow, weighted slide
+    // Drive studio progress through an explicit fromTo(0 -> 1) scrubbed GSAP proxy tween
     const scrubProxy = { p: 0 };
-    const scrubTween = gsap.to(scrubProxy, {
-      p: 1,
-      ease: 'none',
-      paused: true,
-      onUpdate: () => {
-        const virtualP = resolveVirtualProgress(scrubProxy.p);
-        applyStageFrame(virtualP, scrubProxy.p);
+    const scrubTween = gsap.fromTo(
+      scrubProxy,
+      { p: 0 },
+      {
+        p: 1,
+        ease: 'none',
+        paused: true,
+        onUpdate: () => {
+          const virtualP = resolveVirtualProgress(scrubProxy.p);
+          applyStageFrame(virtualP, scrubProxy.p);
+        },
       },
-    });
+    );
 
     const st = ScrollTrigger.create({
       trigger: container,
@@ -196,20 +200,31 @@ export function StoryJourneySection() {
       end: () => `+=${Math.max(1, container.offsetHeight - pinEl.offsetHeight)}`,
       scrub: isDesktop ? 0.65 : 0.48,
       animation: scrubTween,
-      invalidateOnRefresh: true,
       refreshPriority: 1,
+      onRefresh: (self) => {
+        scrubProxy.p = self.progress;
+        const virtualP = resolveVirtualProgress(self.progress);
+        applyStageFrame(virtualP, self.progress);
+      },
     });
 
-    // Keep ScrollTrigger & studio scale synced on viewport/font/language resize
+    // Re-project studio stage on resize, and only refresh ScrollTrigger on width change
+    // (avoids mobile URL-bar height jitter triggering full-page ScrollTrigger refreshes mid-scroll)
     let refreshRaf = 0;
+    let lastPinWidth = pinEl.clientWidth;
     const resizeObserver =
       typeof ResizeObserver !== 'undefined'
         ? new ResizeObserver(() => {
+            const nextWidth = pinEl.clientWidth;
+            const widthChanged = Math.abs(nextWidth - lastPinWidth) >= 4;
+            lastPinWidth = nextWidth;
             if (refreshRaf) return;
             refreshRaf = window.requestAnimationFrame(() => {
               refreshRaf = 0;
               applyStageFrame(lastStageP, scrubProxy.p);
-              ScrollTrigger.refresh();
+              if (widthChanged) {
+                ScrollTrigger.refresh();
+              }
             });
           })
         : null;
