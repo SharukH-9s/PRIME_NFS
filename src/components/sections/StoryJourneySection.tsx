@@ -194,7 +194,7 @@ export function StoryJourneySection() {
       trigger: container,
       start: 'top top',
       end: () => `+=${Math.max(1, container.offsetHeight - pinEl.offsetHeight)}`,
-      scrub: isDesktop ? 0.65 : 0.22,
+      scrub: isDesktop ? 0.65 : 0.48,
       animation: scrubTween,
       invalidateOnRefresh: true,
       refreshPriority: 1,
@@ -583,7 +583,7 @@ export function StoryJourneySection() {
 
         {/* In-flow sticky runway spacer inside content box on mobile/tablet so position:sticky pins reliably */}
         {!isDesktop && (
-          <div aria-hidden="true" className="pointer-events-none h-[2600px] sm:h-[3200px]" />
+          <div aria-hidden="true" className="pointer-events-none h-[4000px] sm:h-[4600px]" />
         )}
       </div>
     </section>
