@@ -297,7 +297,8 @@ export function BenefitStackingDeck({
       setActiveIndex((prev) => (prev === nextActive ? prev : nextActive));
     };
 
-    // Explicit fromTo(0 -> 1) prevents GSAP refresh from ever corrupting or rewinding scrubProxy.p
+    // Explicit fromTo(0 -> 1) + isRefreshing guard prevents GSAP refresh from ever rewinding to p = 0
+    let isRefreshing = false;
     const scrubProxy = { p: 0 };
     const scrubTween = gsap.fromTo(
       scrubProxy,
@@ -306,7 +307,10 @@ export function BenefitStackingDeck({
         p: 1,
         ease: 'none',
         paused: true,
-        onUpdate: () => applyProgress(scrubProxy.p),
+        onUpdate: () => {
+          if (isRefreshing) return;
+          applyProgress(scrubProxy.p);
+        },
       },
     );
 
@@ -335,11 +339,15 @@ export function BenefitStackingDeck({
       scrub: isDesktop ? 0.14 : 0.12,
       animation: scrubTween,
       refreshPriority: 0,
+      onRefreshInit: () => {
+        isRefreshing = true;
+      },
       onLeave: () => {
         scrubProxy.p = 1;
         applyProgress(1);
       },
       onRefresh: (self) => {
+        isRefreshing = false;
         scrubProxy.p = self.progress;
         applyProgress(self.progress);
       },

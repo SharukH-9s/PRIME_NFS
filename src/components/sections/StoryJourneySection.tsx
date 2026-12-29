@@ -108,6 +108,7 @@ export function StoryJourneySection() {
     let lastStageP = 0;
     let lastDir: -1 | 0 | 1 = 0;
     let isParkedAtMark = false;
+    let isRefreshing = false;
 
     const applyStageFrame = (stageP: number, barP: number) => {
       const clampedStage = Math.max(0, Math.min(1, stageP));
@@ -125,7 +126,9 @@ export function StoryJourneySection() {
         }
       }
 
-      const nextBeat = progressToBeat(clampedStage);
+      // Drive text beat from true scroll progress (clampedBar) so parked reverse entry
+      // always reveals Beat 04 ("From first license to scale—in one place") first.
+      const nextBeat = progressToBeat(clampedBar);
       setActiveBeat((prev) => (prev === nextBeat ? prev : nextBeat));
     };
 
@@ -175,9 +178,6 @@ export function StoryJourneySection() {
         : 1;
     };
 
-    // Initialize clean establishing frame at p = 0
-    applyStageFrame(0, 0);
-
     // Drive studio progress through an explicit fromTo(0 -> 1) scrubbed GSAP proxy tween
     const scrubProxy = { p: 0 };
     const scrubTween = gsap.fromTo(
@@ -188,6 +188,8 @@ export function StoryJourneySection() {
         ease: 'none',
         paused: true,
         onUpdate: () => {
+          // Ignore GSAP's internal rewind-to-0 during ScrollTrigger.refresh() to prevent Beat 01 blink
+          if (isRefreshing) return;
           const virtualP = resolveVirtualProgress(scrubProxy.p);
           applyStageFrame(virtualP, scrubProxy.p);
         },
@@ -201,8 +203,16 @@ export function StoryJourneySection() {
       scrub: isDesktop ? 0.65 : 0.48,
       animation: scrubTween,
       refreshPriority: 1,
+      onRefreshInit: () => {
+        isRefreshing = true;
+      },
       onRefresh: (self) => {
+        isRefreshing = false;
         scrubProxy.p = self.progress;
+        if (isParkedAtMark && self.progress >= 0.995) {
+          applyStageFrame(MARKED_PERCH_PROGRESS, 1);
+          return;
+        }
         const virtualP = resolveVirtualProgress(self.progress);
         applyStageFrame(virtualP, self.progress);
       },
@@ -256,6 +266,10 @@ export function StoryJourneySection() {
     window.addEventListener('scroll', onWindowScroll, { passive: true });
     scrollTriggerRef.current = st;
     ScrollTrigger.refresh();
+    const initP = st.progress;
+    scrubProxy.p = initP;
+    lastRawP = initP;
+    applyStageFrame(isParkedAtMark && initP >= 0.995 ? MARKED_PERCH_PROGRESS : initP, initP);
 
     return () => {
       if (refreshRaf) window.cancelAnimationFrame(refreshRaf);
