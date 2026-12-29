@@ -237,7 +237,7 @@ export function HeroMnemonicVideo({
   };
 
   const sizeClass =
-    'block h-auto w-[clamp(152px,40vw,196px)] object-contain sm:w-[clamp(210px,30vw,260px)] lg:w-[clamp(260px,24vw,355px)]';
+    'block h-auto w-[clamp(134px,35vw,168px)] object-contain sm:w-[clamp(210px,30vw,260px)] lg:w-[clamp(260px,24vw,355px)]';
 
   if (reducedMotion) {
     return (

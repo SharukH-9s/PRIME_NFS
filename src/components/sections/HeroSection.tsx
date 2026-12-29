@@ -325,8 +325,8 @@ export function HeroSection() {
         />
 
         {/* Official Client 3-Row Bangla Mnemonic Anchored Cleanly in the Upper Helix Corridor (Strictly Above the Handshake on Mobile, Tablet & Desktop) */}
-        <div className="pointer-events-none relative z-[12] min-h-[255px] flex-1 sm:min-h-[340px] lg:static lg:z-auto lg:min-h-0 lg:flex-none">
-          <div className="pointer-events-none absolute top-[6%] left-[47.5%] z-[12] flex -translate-x-1/2 items-center justify-center sm:top-[6.5%] sm:left-[47%] lg:top-[34%] lg:left-[44.2%] lg:-translate-y-1/2">
+        <div className="pointer-events-none min-h-[255px] flex-1 sm:min-h-[340px] lg:static lg:min-h-0 lg:flex-none">
+          <div className="pointer-events-none absolute top-[11%] left-[48.5%] z-[12] flex -translate-x-1/2 items-center justify-center sm:top-[17.5%] sm:left-[47%] lg:top-[34%] lg:left-[44.2%] lg:-translate-y-1/2">
             <div ref={mnemonicStageRef} className="will-change-transform">
               <HeroMnemonicVideo
                 reducedMotion={Boolean(prefersReducedMotion)}
