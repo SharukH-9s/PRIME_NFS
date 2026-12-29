@@ -59,6 +59,7 @@ interface PieceRig {
   group: PieceGroupTag;
   mesh: THREE.Mesh;
   assembledPos: THREE.Vector3;
+  baseOffset: THREE.Vector3;
   explodedPos: THREE.Vector3;
   explodedRot: THREE.Euler;
   startAt: number;
@@ -146,17 +147,40 @@ export function PrimeYesRibbon3D({
     scene.environment = envTarget.texture;
     scene.environmentIntensity = 0.42;
 
-    const camera = new THREE.PerspectiveCamera(32, initial.w / initial.h, 0.1, 140);
-    let baseCamZ = 7.5;
+    // Telephoto architectural studio lens (fov = 18deg) prevents perspective foreshortening
+    // so Y, E, S, and Prime keep exact 1:1 official logo proportions even at a 3/4 3D angle!
+    const camera = new THREE.PerspectiveCamera(18, initial.w / initial.h, 0.1, 220);
+    let baseCamZ = 13.5;
+    let spreadScaleX = 1;
+    let spreadScaleY = 1;
+    const pieces: PieceRig[] = [];
+
+    const updateSpreadPositions = () => {
+      for (const piece of pieces) {
+        piece.explodedPos.set(
+          piece.assembledPos.x + piece.baseOffset.x * spreadScaleX,
+          piece.assembledPos.y + piece.baseOffset.y * spreadScaleY,
+          piece.assembledPos.z + piece.baseOffset.z,
+        );
+      }
+    };
+
     const fitCameraToAspect = (aspect: number) => {
-      const targetHalfWidth = 3.35;
-      const targetHalfHeight = 1.72;
+      const targetHalfWidth = aspect < 1.25 ? 3.55 : 3.35;
+      const targetHalfHeight = 1.65;
       const vFovRad = THREE.MathUtils.degToRad(camera.fov);
       const vTan = Math.tan(vFovRad / 2);
-      const hTan = vTan * Math.max(aspect, 0.72);
+      const hTan = vTan * Math.max(aspect, 0.62);
       const zForWidth = targetHalfWidth / hTan;
       const zForHeight = targetHalfHeight / vTan;
-      baseCamZ = Math.max(6.3, Math.min(12.4, Math.max(zForWidth, zForHeight)));
+      baseCamZ = Math.max(10.8, Math.min(28.0, Math.max(zForWidth, zForHeight)));
+      // Keep wide desktop wings dramatic while pulling mobile portrait scatter safely inside 360px+ edges
+      spreadScaleX =
+        aspect < 1.3
+          ? Math.max(0.5, Math.min(0.68, aspect * 0.56))
+          : Math.min(1.58, Math.max(0.88, aspect / 1.75));
+      spreadScaleY = aspect >= 1.6 ? 1.18 : 1.08;
+      updateSpreadPositions();
       camera.position.set(0, 0.0, baseCamZ);
       camera.lookAt(0, 0, 0);
     };
@@ -264,11 +288,11 @@ export function PrimeYesRibbon3D({
     };
 
     const primeExtrudeOpts: THREE.ExtrudeGeometryOptions = {
-      depth: 0.14,
+      depth: 0.18,
       bevelEnabled: true,
-      bevelThickness: 0.008,
-      bevelSize: 0.003,
-      bevelSegments: 3,
+      bevelThickness: 0.006,
+      bevelSize: 0.0008,
+      bevelSegments: 2,
       curveSegments: 1,
     };
 
@@ -304,9 +328,12 @@ export function PrimeYesRibbon3D({
       floatPhase: number,
     ): PieceRig => {
       const { mesh, assembledPos } = buildCenteredMesh(pts, materials, zOffset);
-      const explodedPos = assembledPos
-        .clone()
-        .add(new THREE.Vector3(explodedOffset[0], explodedOffset[1], explodedOffset[2]));
+      const baseOffset = new THREE.Vector3(explodedOffset[0], explodedOffset[1], explodedOffset[2]);
+      const explodedPos = new THREE.Vector3(
+        assembledPos.x + baseOffset.x * spreadScaleX,
+        assembledPos.y + baseOffset.y * spreadScaleY,
+        assembledPos.z + baseOffset.z,
+      );
       mesh.position.copy(explodedPos);
       rootGroup.add(mesh);
 
@@ -314,6 +341,7 @@ export function PrimeYesRibbon3D({
         group,
         mesh,
         assembledPos,
+        baseOffset,
         explodedPos,
         explodedRot: new THREE.Euler(explodedRot[0], explodedRot[1], explodedRot[2]),
         startAt,
@@ -322,16 +350,16 @@ export function PrimeYesRibbon3D({
       };
     };
 
-    // 10 dispersed interlocking YES shards
-    const pieces: PieceRig[] = [
+    // 10 widely dispersed interlocking YES shards (scaled further across wide viewports via spreadScaleX/Y)
+    pieces.push(
       // Y — 3 exact shards (open V-notch)
       createPiece(
         'y',
         OFFICIAL_YES_SHARDS.yLeft,
         deepGreenMats,
         0.002,
-        [-2.75, 1.32, 1.85],
-        [-0.82, -1.2, 0.72],
+        [-3.25, 1.48, 2.05],
+        [-0.86, -1.24, 0.76],
         0.0,
         0.54,
         0.0,
@@ -341,8 +369,8 @@ export function PrimeYesRibbon3D({
         OFFICIAL_YES_SHARDS.yRight,
         deepGreenMats,
         0.0,
-        [-1.08, 1.56, -1.75],
-        [0.78, 1.1, -0.64],
+        [-1.35, 1.72, -1.95],
+        [0.82, 1.14, -0.68],
         0.05,
         0.6,
         0.7,
@@ -352,8 +380,8 @@ export function PrimeYesRibbon3D({
         OFFICIAL_YES_SHARDS.yStem,
         deepGreenMats,
         -0.002,
-        [-2.42, -1.16, 1.42],
-        [0.9, -0.94, -0.58],
+        [-2.95, -1.36, 1.62],
+        [0.94, -0.98, -0.62],
         0.09,
         0.64,
         1.4,
@@ -365,8 +393,8 @@ export function PrimeYesRibbon3D({
         OFFICIAL_YES_SHARDS.eTop,
         deepGreenMats,
         0.0,
-        [0.24, 1.62, -1.52],
-        [0.92, 0.72, -0.68],
+        [0.32, 1.78, -1.72],
+        [0.94, 0.74, -0.7],
         0.11,
         0.68,
         2.1,
@@ -376,8 +404,8 @@ export function PrimeYesRibbon3D({
         OFFICIAL_YES_SHARDS.eMid,
         deepGreenMats,
         0.0,
-        [0.62, -1.1, -2.05],
-        [-0.86, 1.06, 0.54],
+        [0.78, -1.28, -2.25],
+        [-0.88, 1.08, 0.56],
         0.15,
         0.72,
         2.8,
@@ -387,8 +415,8 @@ export function PrimeYesRibbon3D({
         OFFICIAL_YES_SHARDS.eFold,
         midGreenMats,
         0.0,
-        [-0.68, -1.24, 1.62],
-        [0.82, -0.84, -0.74],
+        [-0.95, -1.06, 1.82],
+        [0.84, -0.88, -0.76],
         0.19,
         0.77,
         3.5,
@@ -398,8 +426,8 @@ export function PrimeYesRibbon3D({
         OFFICIAL_YES_SHARDS.eSpine,
         brightGreenMats,
         0.004,
-        [-0.26, 1.22, 2.22],
-        [-0.64, 1.32, -0.82],
+        [-0.48, 1.38, 2.38],
+        [-0.68, 1.36, -0.86],
         0.24,
         0.82,
         4.2,
@@ -411,8 +439,8 @@ export function PrimeYesRibbon3D({
         OFFICIAL_YES_SHARDS.sTop,
         deepGreenMats,
         0.002,
-        [2.58, 1.38, -1.42],
-        [0.84, 1.16, 0.62],
+        [2.35, 1.48, -1.35],
+        [0.86, 1.2, 0.66],
         0.16,
         0.76,
         4.9,
@@ -422,8 +450,8 @@ export function PrimeYesRibbon3D({
         OFFICIAL_YES_SHARDS.sMid,
         deepGreenMats,
         0.0,
-        [2.85, 0.14, 1.92],
-        [-0.76, 1.3, -0.68],
+        [2.65, 0.14, 1.82],
+        [-0.78, 1.34, -0.72],
         0.22,
         0.83,
         5.6,
@@ -433,13 +461,13 @@ export function PrimeYesRibbon3D({
         OFFICIAL_YES_SHARDS.sBot,
         deepGreenMats,
         -0.002,
-        [2.3, -1.18, 1.32],
-        [0.74, -1.12, -0.52],
+        [2.15, -0.92, 1.35],
+        [0.78, -1.16, -0.56],
         0.27,
         0.87,
         6.3,
       ),
-    ];
+    );
 
     // Seamless unsplit master 3D meshes for Y and S — swapped in the instant their shards lock
     // so ZERO internal cut seams or bevel lines appear once joined!
@@ -456,31 +484,32 @@ export function PrimeYesRibbon3D({
     primeGroup.visible = prefersReducedMotion;
     rootGroup.add(primeGroup);
 
-    // YES front face sits at +depth/2 = +0.18; Prime depth is 0.14 so translate z = +0.04 aligns fronts flush
+    // YES front face sits at +depth/2 = +0.18; Prime depth is 0.18 so z = 0..+0.18 sits flush with YES front
     for (const glyph of OFFICIAL_PRIME_GLYPHS) {
       const shape = buildShapeFromPoints(glyph.outer);
       for (const holePts of glyph.holes) {
         shape.holes.push(buildPathFromPoints(holePts));
       }
       const geo = new THREE.ExtrudeGeometry(shape, primeExtrudeOpts);
-      geo.translate(0, 0, 0.04);
       const mesh = new THREE.Mesh(geo, primeMats);
       primeGroup.add(mesh);
     }
 
-    const pointer = { x: 0, y: 0 };
+    const pointerTarget = { x: 0, y: 0 };
+    const pointerCurrent = { x: 0, y: 0 };
     const onPointerMove = (e: PointerEvent) => {
-      if (e.pointerType === 'touch') return;
-      const rect = container.getBoundingClientRect();
-      pointer.x = ((e.clientX - rect.left) / Math.max(rect.width, 1) - 0.5) * 2;
-      pointer.y = ((e.clientY - rect.top) / Math.max(rect.height, 1) - 0.5) * 2;
+      if (e.pointerType !== 'mouse') return;
+      const vw = Math.max(window.innerWidth, 1);
+      const vh = Math.max(window.innerHeight, 1);
+      pointerTarget.x = Math.max(-1, Math.min(1, (e.clientX / vw - 0.5) * 2));
+      pointerTarget.y = Math.max(-1, Math.min(1, (e.clientY / vh - 0.5) * 2));
     };
-    const onPointerLeave = () => {
-      pointer.x = 0;
-      pointer.y = 0;
+    const onViewportLeave = () => {
+      pointerTarget.x = 0;
+      pointerTarget.y = 0;
     };
-    container.addEventListener('pointermove', onPointerMove, { passive: true });
-    container.addEventListener('pointerleave', onPointerLeave, { passive: true });
+    window.addEventListener('pointermove', onPointerMove, { passive: true });
+    document.addEventListener('mouseleave', onViewportLeave, { passive: true });
 
     const getCurrentProgress = () =>
       prefersReducedMotion
@@ -501,9 +530,13 @@ export function PrimeYesRibbon3D({
     const renderFrame = (elapsed: number, dt: number) => {
       const incoming = getCurrentProgress();
       const incomingHold = getHoldProgress();
-      const alpha = prefersReducedMotion ? 1 : 1 - Math.exp(-24 * Math.min(dt, 0.05));
+      const safeDt = Math.min(dt, 0.05);
+      const alpha = prefersReducedMotion ? 1 : 1 - Math.exp(-24 * safeDt);
+      const pointerAlpha = prefersReducedMotion ? 1 : 1 - Math.exp(-8 * safeDt);
       smoothedProgress += (incoming - smoothedProgress) * alpha;
       smoothedHold += (incomingHold - smoothedHold) * alpha;
+      pointerCurrent.x += (pointerTarget.x - pointerCurrent.x) * pointerAlpha;
+      pointerCurrent.y += (pointerTarget.y - pointerCurrent.y) * pointerAlpha;
 
       const lockFactor = smoothstep(0.82, 0.96, smoothedProgress);
 
@@ -554,24 +587,24 @@ export function PrimeYesRibbon3D({
         THREE.MathUtils.lerp(-0.22, 0, primeT),
       );
 
-      // Heroic subtle 3/4 showcase angle (-9deg yaw, +4.5deg pitch) so thick 3D walls remain crystal clear!
-      // During the brief glance hold, gently glide yaw across to show off the sculptural depth.
-      const restYaw = THREE.MathUtils.lerp(-0.16, -0.06, smoothedHold);
-      const restPitch = THREE.MathUtils.lerp(0.08, 0.055, smoothedHold);
-      const baseYaw = THREE.MathUtils.lerp(-0.48, restYaw, smoothstep(0.0, 0.88, smoothedProgress));
-      const basePitch = THREE.MathUtils.lerp(0.2, restPitch, smoothstep(0.0, 0.88, smoothedProgress));
+      // Refined architectural 3/4 showcase angle (-7deg yaw, +4deg pitch) paired with 18deg telephoto lens:
+      // thick 3D side walls remain crystal clear with zero left-to-right perspective size mismatch.
+      const restYaw = THREE.MathUtils.lerp(-0.12, -0.05, smoothedHold);
+      const restPitch = THREE.MathUtils.lerp(0.068, 0.048, smoothedHold);
+      const baseYaw = THREE.MathUtils.lerp(-0.46, restYaw, smoothstep(0.0, 0.88, smoothedProgress));
+      const basePitch = THREE.MathUtils.lerp(0.18, restPitch, smoothstep(0.0, 0.88, smoothedProgress));
       const idleDrift = prefersReducedMotion
         ? 0
         : Math.sin(elapsed * 0.85) * 0.035 * (1 - lockFactor * 0.65);
 
       rootGroup.rotation.set(
-        basePitch - pointer.y * (0.12 - lockFactor * 0.03),
-        baseYaw + idleDrift + pointer.x * (0.18 - lockFactor * 0.05),
+        basePitch - pointerCurrent.y * (0.14 - lockFactor * 0.04),
+        baseYaw + idleDrift + pointerCurrent.x * (0.22 - lockFactor * 0.06),
         0,
       );
 
-      // Pull camera back while shards are dispersed, dollying smoothly forward to hero 3D scale
-      const dollyExtra = THREE.MathUtils.lerp(4.9, 0.0, smoothstep(0.0, 0.88, smoothedProgress));
+      // Pull camera back proportionally for 18deg telephoto lens while shards are dispersed
+      const dollyExtra = THREE.MathUtils.lerp(10.2, 0.0, smoothstep(0.0, 0.88, smoothedProgress));
       camera.position.z = baseCamZ + dollyExtra;
 
       const scaleVal = THREE.MathUtils.lerp(0.96, 1.0, lockFactor);
@@ -640,8 +673,8 @@ export function PrimeYesRibbon3D({
       intersectionObserver.disconnect();
       resizeObserver.disconnect();
       document.removeEventListener('visibilitychange', onVisibilityChange);
-      container.removeEventListener('pointermove', onPointerMove);
-      container.removeEventListener('pointerleave', onPointerLeave);
+      window.removeEventListener('pointermove', onPointerMove);
+      document.removeEventListener('mouseleave', onViewportLeave);
       renderer.domElement.removeEventListener('webglcontextlost', onContextLost);
 
       scene.traverse((obj) => {

@@ -246,10 +246,8 @@ export const bn: Dictionary = {
     nfsHelperCta: 'NFS সেবা সম্পর্কে জানুন →',
   },
   yesAssembly: {
-    headingLine1: 'সব সহায়তা একসাথে,',
-    headingLine2: 'একটি Prime YES।',
-    subtitle:
-      'কাগজপত্র, দৈনন্দিন ব্যাংকিং, সহজ পেমেন্ট কালেকশন ও ব্যবসা বাড়ানোর প্রতিটি ধাপ মিলেই তৈরি আপনার এগিয়ে যাওয়ার ভিত্তি।',
+    headingLine1: 'ব্যবসার সব ধাপ মিলেই',
+    headingLine2: 'আপনার Prime YES',
     stageAriaLabel: 'Prime YES 3D প্রতীক অ্যানিমেশন',
   },
   register: {

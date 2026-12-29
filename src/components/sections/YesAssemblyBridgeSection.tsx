@@ -12,17 +12,19 @@ gsap.registerPlugin(ScrollTrigger);
 
 /**
  * Light-Studio Finale Bridge between Eligibility (#eligibility) and Registration (#register).
- * - Holds 10 dispersed 3D shards until the heading reaches mid-screen.
- * - Tracks scroll 1:1 into the seamless, thick 3D official Prime YES logo.
- * - Takes a crisp, short pinned glance hold (~360px scroll) once assembled so the viewer
- *   can admire the locked 3D emblem, then releases immediately on continued scroll into #register.
+ * - Uses compositor-native CSS `position: sticky` inside a dedicated scroll runway (zero GSAP
+ *   fixed-pin jump or mobile browser URL-bar jitter on iOS/Android touch scrolling).
+ * - Keeps all 10 dispersed 3D shards fully visible while entering the screen.
+ * - Once seated at the top of the viewport, scrubs 1:1 into the seamless thick 3D official
+ *   Prime YES logo (0..56%) followed by a brief glance pause (56..100%) before releasing into #register.
  */
 export function YesAssemblyBridgeSection() {
   const { dict } = useLang();
   const prefersReducedMotion = Boolean(useReducedMotion());
 
   const sectionRef = useRef<HTMLElement>(null);
-  const headingRef = useRef<HTMLHeadingElement>(null);
+  const runwayRef = useRef<HTMLDivElement>(null);
+  const headingWrapRef = useRef<HTMLDivElement>(null);
   const progressRef = useRef<number>(prefersReducedMotion ? 1 : 0);
   const holdProgressRef = useRef<number>(0);
 
@@ -49,56 +51,55 @@ export function YesAssemblyBridgeSection() {
     return () => io.disconnect();
   }, [shouldLoad3D]);
 
-  // 1) Assembly ScrollTrigger: waits until heading hits mid-screen, locks 100% right as section reaches top.
-  // 2) Glance Hold ScrollTrigger: brief 360px pinned pause once locked, releasing cleanly on continued scroll.
+  // Native-sticky runway ScrollTrigger: zero pin-handoff jump on mobile touch scroll.
+  // Progress runs 0 -> 1 strictly across the sticky hold distance (`top top` -> `bottom bottom`).
   useEffect(() => {
-    const sectionEl = sectionRef.current;
-    const headingEl = headingRef.current;
-    if (!sectionEl || !headingEl) return;
+    const runwayEl = runwayRef.current;
+    if (!runwayEl) return;
 
-    const applyAssembly = (rawP: number) => {
-      progressRef.current = Math.max(0, Math.min(1, rawP));
+    const ASSEMBLY_END = 0.56;
+
+    const applyTimeline = (rawP: number) => {
+      const clamped = Math.max(0, Math.min(1, rawP));
+      const assemblyP = clamped <= ASSEMBLY_END ? clamped / ASSEMBLY_END : 1;
+      progressRef.current = assemblyP;
+      holdProgressRef.current =
+        clamped <= ASSEMBLY_END ? 0 : (clamped - ASSEMBLY_END) / (1 - ASSEMBLY_END);
+
+      // Smoothly fade the heading away as the 10 shards converge so the locked 3D logo stands alone
+      if (headingWrapRef.current) {
+        const fadeT = Math.max(0, Math.min(1, (assemblyP - 0.1) / 0.62));
+        const easedFade = fadeT * fadeT * (3 - 2 * fadeT);
+        const opacity = 1 - easedFade;
+        const liftY = -18 * easedFade;
+        headingWrapRef.current.style.opacity = opacity.toFixed(3);
+        headingWrapRef.current.style.transform = `translate3d(0, ${liftY.toFixed(1)}px, 0)`;
+      }
     };
 
     if (prefersReducedMotion) {
-      applyAssembly(1);
+      progressRef.current = 1;
       holdProgressRef.current = 0;
+      if (headingWrapRef.current) {
+        headingWrapRef.current.style.opacity = '1';
+        headingWrapRef.current.style.transform = 'translate3d(0, 0, 0)';
+      }
       return;
     }
 
-    const assemblySt = ScrollTrigger.create({
-      trigger: headingEl,
-      start: 'center 52%',
-      end: 'top 16%',
-      scrub: true,
-      onUpdate: (self) => applyAssembly(self.progress),
-      onRefresh: (self) => applyAssembly(self.progress),
-    });
-
-    const holdSt = ScrollTrigger.create({
-      trigger: sectionEl,
+    const st = ScrollTrigger.create({
+      trigger: runwayEl,
       start: 'top top',
-      end: '+=360',
-      pin: true,
-      pinSpacing: true,
+      end: 'bottom bottom',
       scrub: true,
-      anticipatePin: 1,
-      onUpdate: (self) => {
-        holdProgressRef.current = self.progress;
-        if (self.progress > 0) {
-          applyAssembly(1);
-        }
-      },
-      onLeaveBack: () => {
-        holdProgressRef.current = 0;
-      },
+      onUpdate: (self) => applyTimeline(self.progress),
+      onRefresh: (self) => applyTimeline(self.progress),
     });
 
-    applyAssembly(assemblySt.progress);
+    applyTimeline(st.progress);
 
     return () => {
-      holdSt.kill();
-      assemblySt.kill();
+      st.kill();
     };
   }, [prefersReducedMotion]);
 
@@ -107,96 +108,118 @@ export function YesAssemblyBridgeSection() {
       id="yes-assembly"
       ref={sectionRef}
       aria-labelledby="yes-assembly-heading"
-      className="relative flex min-h-[min(100svh,820px)] flex-col justify-center overflow-hidden border-t border-[#CCEBD2] pt-24 pb-12 text-[#231F20] sm:pt-28 sm:pb-16 lg:pt-28 lg:pb-16"
-      style={{
-        background:
-          'radial-gradient(62% 54% at 50% 52%, #FFFFFF 0%, rgba(235,247,237,0.72) 56%, rgba(220,239,227,0.92) 100%), linear-gradient(180deg, #FFFFFF 0%, #F4FBF6 24%, #EBF7ED 78%, #E1F2E4 100%)',
-      }}
+      className="relative overflow-x-clip border-t border-[#CCEBD2] text-[#231F20]"
     >
-      {/* Subtle -21deg architectural studio horizon lines echoing Prime YES geometry */}
-      <svg
-        viewBox="0 0 1440 640"
-        preserveAspectRatio="xMidYMid slice"
-        fill="none"
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 h-full w-full opacity-55"
+      {/* Dedicated Scroll Runway: static single screen for reduced motion; compact sticky runway otherwise */}
+      <div
+        ref={runwayRef}
+        className={
+          prefersReducedMotion
+            ? 'relative'
+            : 'relative h-[calc(100dvh+560px)] lg:h-[calc(100dvh+720px)]'
+        }
       >
-        <defs>
-          <linearGradient id="yes-bridge-axis" x1="0%" y1="100%" x2="100%" y2="0%">
-            <stop offset="0%" stopColor="#1A4621" stopOpacity="0" />
-            <stop offset="40%" stopColor="#106B37" stopOpacity="0.16" />
-            <stop offset="72%" stopColor="#34B04A" stopOpacity="0.28" />
-            <stop offset="100%" stopColor="#34B04A" stopOpacity="0" />
-          </linearGradient>
-        </defs>
-        <line x1="120" y1="610" x2="1380" y2="128" stroke="url(#yes-bridge-axis)" strokeWidth="1.5" />
-        <line
-          x1="280"
-          y1="620"
-          x2="1440"
-          y2="176"
-          stroke="#CCEBD2"
-          strokeWidth="1"
-          strokeDasharray="6 8"
-        />
-      </svg>
-
-      <div className="relative z-10 mx-auto w-full max-w-5xl px-4 text-center sm:px-6 lg:px-8">
-        {/* Clean Two-Tone Editorial Heading (No Eyebrow/Kicker) */}
-        <h2
-          id="yes-assembly-heading"
-          ref={headingRef}
-          className="font-display mx-auto max-w-3xl text-balance text-3xl font-bold tracking-tight sm:text-4xl lg:text-[2.75rem]"
-        >
-          <span className="text-[#1A4621]">{copy.headingLine1}</span>{' '}
-          <span className="text-[#106B37]">{copy.headingLine2}</span>
-        </h2>
-
-        <p className="prose-measure mx-auto mt-3 text-base text-[#4F4C4D] sm:mt-4 sm:text-lg">
-          {copy.subtitle}
-        </p>
-
-        {/* Center Monumental 10-Piece 3D Scroll-Assembling Prime YES Stage */}
         <div
-          role="img"
-          aria-label={copy.stageAriaLabel}
-          className="relative mx-auto mt-3 flex h-[290px] w-full max-w-5xl items-center justify-center sm:mt-4 sm:h-[360px] lg:h-[420px]"
+          className={`${
+            prefersReducedMotion
+              ? 'relative min-h-[min(100svh,760px)]'
+              : 'sticky top-0 h-[100dvh]'
+          } flex w-full flex-col justify-center overflow-hidden pt-20 pb-8 sm:pt-24 sm:pb-10 lg:pt-24 lg:pb-12`}
+          style={{
+            background:
+              'radial-gradient(62% 54% at 50% 52%, #FFFFFF 0%, rgba(235,247,237,0.72) 56%, rgba(220,239,227,0.92) 100%), linear-gradient(180deg, #FFFFFF 0%, #F4FBF6 24%, #EBF7ED 78%, #E1F2E4 100%)',
+          }}
         >
-          {shouldLoad3D ? (
-            <Suspense
-              fallback={
-                <div className="flex h-full w-full items-center justify-center">
+          {/* Subtle -21deg architectural studio horizon lines echoing Prime YES geometry */}
+          <svg
+            viewBox="0 0 1440 640"
+            preserveAspectRatio="xMidYMid slice"
+            fill="none"
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 h-full w-full opacity-55"
+          >
+            <defs>
+              <linearGradient id="yes-bridge-axis" x1="0%" y1="100%" x2="100%" y2="0%">
+                <stop offset="0%" stopColor="#1A4621" stopOpacity="0" />
+                <stop offset="40%" stopColor="#106B37" stopOpacity="0.16" />
+                <stop offset="72%" stopColor="#34B04A" stopOpacity="0.28" />
+                <stop offset="100%" stopColor="#34B04A" stopOpacity="0" />
+              </linearGradient>
+            </defs>
+            <line
+              x1="120"
+              y1="610"
+              x2="1380"
+              y2="128"
+              stroke="url(#yes-bridge-axis)"
+              strokeWidth="1.5"
+            />
+            <line
+              x1="280"
+              y1="620"
+              x2="1440"
+              y2="176"
+              stroke="#CCEBD2"
+              strokeWidth="1"
+              strokeDasharray="6 8"
+            />
+          </svg>
+
+          <div className="relative z-10 flex w-full flex-col items-center text-center">
+            {/* Clean Two-Tone Editorial Heading (Fades smoothly away as the 3D logo assembles) */}
+            <div ref={headingWrapRef} className="w-full px-4 will-change-[transform,opacity] sm:px-6 lg:px-8">
+              <h2
+                id="yes-assembly-heading"
+                className="font-display mx-auto max-w-3xl text-balance text-3xl font-bold tracking-tight sm:text-4xl lg:text-[2.75rem]"
+              >
+                <span className="text-[#1A4621]">{copy.headingLine1}</span>{' '}
+                <span className="text-[#106B37]">{copy.headingLine2}</span>
+              </h2>
+            </div>
+
+            {/* Full-Bleed Borderless 10-Piece 3D Scroll-Assembling Prime YES Stage */}
+            <div
+              role="img"
+              aria-label={copy.stageAriaLabel}
+              className="relative mt-2 flex h-[min(54dvh,390px)] w-full items-center justify-center sm:mt-3 sm:h-[min(56dvh,450px)] lg:h-[min(60dvh,500px)]"
+            >
+              {shouldLoad3D ? (
+                <Suspense
+                  fallback={
+                    <div className="flex h-full w-full items-center justify-center px-6">
+                      <img
+                        src="/assets/prime-yes-logo.png"
+                        alt=""
+                        width={1672}
+                        height={796}
+                        decoding="async"
+                        className="w-[min(76%,360px)] object-contain opacity-35"
+                      />
+                    </div>
+                  }
+                >
+                  <PrimeYesRibbon3D
+                    progress={progressRef.current}
+                    progressRef={progressRef}
+                    holdProgressRef={holdProgressRef}
+                    fallbackAlt={copy.stageAriaLabel}
+                  />
+                </Suspense>
+              ) : (
+                <div className="flex h-full w-full items-center justify-center px-6">
                   <img
                     src="/assets/prime-yes-logo.png"
                     alt=""
                     width={1672}
                     height={796}
+                    loading="lazy"
                     decoding="async"
-                    className="w-[min(76%,360px)] object-contain opacity-35"
+                    className="w-[min(76%,360px)] object-contain opacity-25"
                   />
                 </div>
-              }
-            >
-              <PrimeYesRibbon3D
-                progress={progressRef.current}
-                progressRef={progressRef}
-                holdProgressRef={holdProgressRef}
-                fallbackAlt={copy.stageAriaLabel}
-              />
-            </Suspense>
-          ) : (
-            <div className="flex h-full w-full items-center justify-center">
-              <img
-                src="/assets/prime-yes-logo.png"
-                alt=""
-                width={1672}
-                height={796}
-                loading="lazy"
-                decoding="async"
-                className="w-[min(76%,360px)] object-contain opacity-25"
-              />
+              )}
             </div>
-          )}
+          </div>
         </div>
       </div>
     </section>

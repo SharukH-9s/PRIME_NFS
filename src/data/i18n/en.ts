@@ -249,8 +249,6 @@ export const en: Dictionary = {
   yesAssembly: {
     headingLine1: 'Every piece in place,',
     headingLine2: 'one Prime YES.',
-    subtitle:
-      'Licensing readiness, daily banking, digital collections, and growth support come together into one unified starting point.',
     stageAriaLabel: 'Interactive 3D Prime YES assembly sculpture',
   },
   register: {

@@ -208,7 +208,6 @@ export interface Dictionary {
   yesAssembly: {
     headingLine1: string;
     headingLine2: string;
-    subtitle: string;
     stageAriaLabel: string;
   };
   register: {
