@@ -514,12 +514,8 @@ export function Header() {
                   <ul className="divide-y divide-white/10 sm:divide-white/14">
                     {CHAPTERS.map((ch) => {
                       const isActive = route === '/' && activeChapterId === ch.id;
-                      const isRegisterOnPhone = ch.id === 'register';
                       return (
-                        <li
-                          key={ch.id}
-                          className={isRegisterOnPhone ? 'hidden sm:block' : undefined}
-                        >
+                        <li key={ch.id}>
                           <button
                             type="button"
                             onClick={() => handleRouteNav('/', ch.id)}
@@ -604,61 +600,51 @@ export function Header() {
                 </div>
               </div>
 
-              {/* Bottom CTA & Quiet Helpline Strip */}
-              <div className="mx-auto w-full max-w-5xl space-y-2.5 border-t border-white/12 pt-3 sm:space-y-4 sm:border-white/15 sm:pt-4">
-                <div className="flex items-center justify-between gap-2.5 sm:flex-wrap sm:gap-3">
-                  <button
-                    type="button"
-                    onClick={() => handleRouteNav('/', 'register')}
-                    className="inline-flex min-h-11 min-w-fit flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-full bg-[#34B04A] px-5 py-2 text-sm font-bold text-[#231F20] transition-colors hover:bg-[#2C9E40] sm:flex-none sm:gap-2 sm:px-6 sm:py-2.5"
+              {/* Quiet Bottom Helpline Strip & Language Switcher */}
+              <div className="mx-auto flex w-full max-w-5xl flex-wrap items-center justify-between gap-3 border-t border-white/12 pt-3 sm:border-white/15 sm:pt-4">
+                <div className="flex w-full flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[11px] text-[#CCEBD2]/85 sm:w-auto sm:justify-start sm:text-xs sm:text-[#CCEBD2]">
+                  <span className="hidden font-semibold text-white sm:inline">
+                    {dict.trustStrip.bankName}
+                  </span>
+                  <span className="hidden text-white/35 sm:inline" aria-hidden="true">·</span>
+                  <a
+                    href={`tel:${APP_CONFIG.helpline}`}
+                    className="font-semibold text-white hover:text-[#34B04A]"
                   >
-                    <span>{dict.nav.cta}</span>
-                    <ArrowRight className="h-4 w-4" />
-                  </button>
-
-                  <div
-                    className="hidden shrink-0 items-center rounded-full border border-white/20 bg-white/10 p-1 sm:inline-flex"
-                    role="group"
-                    aria-label={dict.nav.langToggleAria}
+                    {dict.trustStrip.helplineLabel} {APP_CONFIG.helpline}
+                  </a>
+                  <span aria-hidden="true">·</span>
+                  <a
+                    href={`tel:${APP_CONFIG.signLanguageTel}`}
+                    className="font-semibold text-[#EBF7ED] hover:text-[#34B04A]"
                   >
-                    {(['bn', 'en'] as const).map((code) => {
-                      const active = lang === code;
-                      return (
-                        <button
-                          key={code}
-                          type="button"
-                          onClick={() => setLang(code)}
-                          aria-pressed={active}
-                          className={`min-h-9 min-w-fit cursor-pointer rounded-full px-3.5 text-xs font-semibold transition-colors ${
-                            active
-                              ? 'bg-white text-[#1A4621]'
-                              : 'text-[#EBF7ED] hover:text-white'
-                          }`}
-                        >
-                          {code === 'bn' ? 'বাংলা' : 'EN'}
-                        </button>
-                      );
-                    })}
-                  </div>
+                    {dict.trustStrip.signLanguageLabel} {APP_CONFIG.signLanguageHelpline}
+                  </a>
                 </div>
 
-                <div className="flex flex-wrap items-center justify-between gap-x-2.5 gap-y-1 text-[11px] text-[#CCEBD2]/85 sm:gap-3 sm:text-xs sm:text-[#CCEBD2]">
-                  <span className="hidden sm:inline">{dict.trustStrip.bankName}</span>
-                  <div className="flex w-full flex-wrap items-center justify-center gap-2 sm:w-auto sm:justify-end sm:gap-3">
-                    <a
-                      href={`tel:${APP_CONFIG.helpline}`}
-                      className="font-semibold text-white hover:text-[#34B04A]"
-                    >
-                      {dict.trustStrip.helplineLabel} {APP_CONFIG.helpline}
-                    </a>
-                    <span aria-hidden="true">·</span>
-                    <a
-                      href={`tel:${APP_CONFIG.signLanguageTel}`}
-                      className="font-semibold text-[#EBF7ED] hover:text-[#34B04A]"
-                    >
-                      {dict.trustStrip.signLanguageLabel} {APP_CONFIG.signLanguageHelpline}
-                    </a>
-                  </div>
+                <div
+                  className="hidden shrink-0 items-center rounded-full border border-white/20 bg-white/10 p-1 sm:inline-flex"
+                  role="group"
+                  aria-label={dict.nav.langToggleAria}
+                >
+                  {(['bn', 'en'] as const).map((code) => {
+                    const active = lang === code;
+                    return (
+                      <button
+                        key={code}
+                        type="button"
+                        onClick={() => setLang(code)}
+                        aria-pressed={active}
+                        className={`min-h-9 min-w-fit cursor-pointer rounded-full px-3.5 text-xs font-semibold transition-colors ${
+                          active
+                            ? 'bg-white text-[#1A4621]'
+                            : 'text-[#EBF7ED] hover:text-white'
+                        }`}
+                      >
+                        {code === 'bn' ? 'বাংলা' : 'EN'}
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
             </motion.div>
