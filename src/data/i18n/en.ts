@@ -107,7 +107,6 @@ export const en: Dictionary = {
         description:
           'Access optional Non-Financial Services (NFS) for trade license registration and business paperwork.',
         reticleLabel: 'NFS · Trade License in 2 Working Days',
-        actionLabel: 'Explore NFS Details →',
       },
       {
         index: 1,

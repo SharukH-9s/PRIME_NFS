@@ -106,7 +106,6 @@ export const bn: Dictionary = {
         description:
           'NFS (ব্যাংকিংয়ের বাইরের ব্যবসায়িক সেবা) থেকে ট্রেড লাইসেন্স ও কাগজপত্রে সহায়তা নিন।',
         reticleLabel: 'NFS · ২ কর্মদিবসে ট্রেড লাইসেন্স',
-        actionLabel: 'NFS সেবা বিস্তারিত জানুন →',
       },
       {
         index: 1,
