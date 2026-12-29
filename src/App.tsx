@@ -8,6 +8,7 @@ import { HeroSection } from './components/sections/HeroSection';
 import { StoryJourneySection } from './components/sections/StoryJourneySection';
 import { BenefitsAndProofSection } from './components/sections/BenefitsAndProofSection';
 import { EligibilitySection } from './components/sections/EligibilitySection';
+import { YesAssemblyBridgeSection } from './components/sections/YesAssemblyBridgeSection';
 import { RegistrationSection } from './components/sections/RegistrationSection';
 import { InfoDrawers } from './components/modals/InfoDrawers';
 import { NfsPage } from './pages/NfsPage';
@@ -73,6 +74,7 @@ function MicrositeShell() {
               <StoryJourneySection />
               <BenefitsAndProofSection />
               <EligibilitySection />
+              <YesAssemblyBridgeSection />
               <RegistrationSection />
             </>
           )}

@@ -245,6 +245,13 @@ export const bn: Dictionary = {
     nfsHelperText: 'এখনও ট্রেড লাইসেন্স করেননি? ব্যাংকের ঐচ্ছিক NFS সেবা সম্পর্কে জানুন।',
     nfsHelperCta: 'NFS সেবা সম্পর্কে জানুন →',
   },
+  yesAssembly: {
+    headingLine1: 'সব সহায়তা একসাথে,',
+    headingLine2: 'একটি Prime YES।',
+    subtitle:
+      'কাগজপত্র, দৈনন্দিন ব্যাংকিং, সহজ পেমেন্ট কালেকশন ও ব্যবসা বাড়ানোর প্রতিটি ধাপ মিলেই তৈরি আপনার এগিয়ে যাওয়ার ভিত্তি।',
+    stageAriaLabel: 'Prime YES 3D প্রতীক অ্যানিমেশন',
+  },
   register: {
     eyebrow: 'শুরু করুন',
     headingLine1: 'কীভাবে রেজিস্টার',

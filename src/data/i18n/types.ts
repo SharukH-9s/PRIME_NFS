@@ -205,6 +205,12 @@ export interface Dictionary {
     nfsHelperText: string;
     nfsHelperCta: string;
   };
+  yesAssembly: {
+    headingLine1: string;
+    headingLine2: string;
+    subtitle: string;
+    stageAriaLabel: string;
+  };
   register: {
     eyebrow: string;
     headingLine1: string;

@@ -246,6 +246,13 @@ export const en: Dictionary = {
     nfsHelperText: 'Do not have a Trade License yet? Learn about Prime Bank’s optional NFS service.',
     nfsHelperCta: 'Explore Optional NFS Support →',
   },
+  yesAssembly: {
+    headingLine1: 'Every piece in place,',
+    headingLine2: 'one Prime YES.',
+    subtitle:
+      'Licensing readiness, daily banking, digital collections, and growth support come together into one unified starting point.',
+    stageAriaLabel: 'Interactive 3D Prime YES assembly sculpture',
+  },
   register: {
     eyebrow: 'Get Started',
     headingLine1: 'How to',
