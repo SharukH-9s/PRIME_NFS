@@ -22,16 +22,16 @@ export const en: Dictionary = {
     primaryLinks: [
       { id: 'benefits', label: 'Benefits', route: '/', hash: 'benefits' },
       { id: 'eligibility', label: 'Eligibility', route: '/', hash: 'eligibility' },
-      { id: 'nfs', label: 'NFS & Services', route: '/nfs' },
+      { id: 'nfs', label: 'NFS & Partners', route: '/nfs' },
       { id: 'about', label: 'About us', route: '/about' },
       { id: 'contact', label: 'Contact us', route: '/contact' },
     ],
     subpageLinks: [
-      { route: '/nfs', label: 'NFS & Services', summary: 'Trade license, tax setup & digital bookkeeping' },
+      { route: '/nfs', label: 'NFS & Partners', summary: 'Trade license, tax setup & digital bookkeeping' },
       { route: '/about', label: 'About us', summary: 'Prime YES vision, full features & stories' },
       { route: '/contact', label: 'Contact us', summary: '24/7 helpline 16218 & charges/terms' },
     ],
-    cta: 'Apply Now',
+    cta: 'Register Now',
     langToggleAria: 'Switch language between Bangla and English',
     menuOpenLabel: 'Open menu',
     menuCloseLabel: 'Close menu',
@@ -106,7 +106,7 @@ export const en: Dictionary = {
         title: 'Get Ready',
         description:
           'Access optional Non-Financial Services (NFS) for trade license registration and business paperwork.',
-        reticleLabel: 'NFS · Trade License in 2 Working Days',
+        reticleLabel: 'NFS · Trade License in 2 Working Days*',
       },
       {
         index: 1,
@@ -114,7 +114,7 @@ export const en: Dictionary = {
         badge: '02 · The Account',
         title: 'Bank',
         description: 'Run everyday business transactions smoothly with the Prime YES Business Account.',
-        reticleLabel: 'PRIME YES Account · QR · 3% Interest',
+        reticleLabel: 'PRIME YES Account · QR · 3% Interest*',
       },
       {
         index: 2,
@@ -151,7 +151,7 @@ export const en: Dictionary = {
       {
         id: 'supplier-network',
         title: 'Supplier Network',
-        description: 'Connect with verified suppliers as your business scales.',
+        description: 'Connect with suppliers as your business scales.',
       },
       {
         id: 'cheque-atm',
@@ -329,7 +329,7 @@ export const en: Dictionary = {
     cardCount: 3,
     inviteHeading: 'Want to feature your journey as an early Prime YES entrepreneur?',
     inviteSubtitle:
-      'Start your registration below—selected founder stories will be spotlighted here with written permission.',
+      'Register with Prime YES—selected founder stories will be spotlighted here with written permission.',
     inviteCta: 'Go to Registration →',
   },
   trustStrip: {
@@ -353,7 +353,7 @@ export const en: Dictionary = {
   },
   pages: {
     nfs: {
-      metaTitle: 'NFS & Services — Prime YES | Prime Bank PLC.',
+      metaTitle: 'NFS & Partners — Prime YES | Prime Bank PLC.',
       h1Line1: 'Business setup,',
       h1Line2: 'simplified.',
       subtitle:
@@ -409,7 +409,7 @@ export const en: Dictionary = {
           categoryLabel: 'Legal & Licensing',
           service: 'TIN, BIN (VAT), IRC/ERC & Regulatory Licenses',
           scope: 'Individual/Company TIN, VAT registration, Import/Export certificates, Fire/Environment licenses & Chamber memberships.',
-          turnaround: 'TIN 1–2 days*',
+          turnaround: 'TIN 1–2 working days*',
         },
         {
           id: 'business-profiles',

@@ -105,7 +105,7 @@ export const bn: Dictionary = {
         title: 'প্রস্তুত হোন',
         description:
           'NFS (ব্যাংকিংয়ের বাইরের ব্যবসায়িক সেবা) থেকে ট্রেড লাইসেন্স ও কাগজপত্রে সহায়তা নিন।',
-        reticleLabel: 'NFS · ২ কর্মদিবসে ট্রেড লাইসেন্স',
+        reticleLabel: 'NFS · ২ কর্মদিবসে ট্রেড লাইসেন্স*',
       },
       {
         index: 1,
@@ -113,7 +113,7 @@ export const bn: Dictionary = {
         badge: '০২ · বিজনেস অ্যাকাউন্ট',
         title: 'ব্যাংকিং করুন',
         description: 'Prime YES অ্যাকাউন্টে ব্যবসার লেনদেন করুন সহজে।',
-        reticleLabel: 'PRIME YES অ্যাকাউন্ট · QR · ৩% সুদ',
+        reticleLabel: 'PRIME YES অ্যাকাউন্ট · QR · ৩% সুদ*',
       },
       {
         index: 2,
@@ -399,7 +399,7 @@ export const bn: Dictionary = {
           category: 'licensing',
           categoryLabel: 'আইনি ও লাইসেন্সিং',
           service: 'কোম্পানি ও ব্যবসার নিবন্ধন',
-          scope: 'প্রোপাইটরশিপ, পার্টনারশিপ ডিড ও RJSC&F, লিমিটেড কোম্পানি বা One-Person Company (OPC)।',
+          scope: 'একক মালিকানা, পার্টনারশিপ ডিড ও RJSC&F, লিমিটেড কোম্পানি বা One-Person Company (OPC)।',
           turnaround: 'কাগজপত্র অনুযায়ী',
         },
         {
@@ -408,7 +408,7 @@ export const bn: Dictionary = {
           categoryLabel: 'আইনি ও লাইসেন্সিং',
           service: 'TIN, BIN (VAT), IRC/ERC ও অন্যান্য লাইসেন্স',
           scope: 'ব্যক্তিগত বা কোম্পানির TIN, ভ্যাট নিবন্ধন, আমদানি-রপ্তানি সনদ, ফায়ার/পরিবেশ লাইসেন্স ও চেম্বার সদস্যপদ।',
-          turnaround: 'TIN ১–২ দিন*',
+          turnaround: 'TIN ১–২ কর্মদিবস*',
         },
         {
           id: 'business-profiles',
@@ -667,7 +667,7 @@ export const bn: Dictionary = {
       eyebrow: 'প্রি-লঞ্চ তথ্য · চার্জের তালিকা',
       title: 'চার্জের তালিকা (Schedule of Charges)',
       body: [
-        'এই মাইক্রোসাইটটি বর্তমানে প্রিভিউ পর্যায়ে রয়েছে। আনুষ্ঠানিকভাবে চালু হওয়ার সময় Prime Bank PLC.-এর অফিসিয়াল Schedule of Charges পিডিএফ ও লাইভ লিংক এখানে যুক্ত করা হবে।',
+        'এই মাইক্রোসাইটটি বর্তমানে প্রিভিউ পর্যায়ে রয়েছে। আনুষ্ঠানিকভাবে চালু হওয়ার সময় Prime Bank PLC.-এর অফিশিয়াল Schedule of Charges পিডিএফ ও লাইভ লিংক এখানে যুক্ত করা হবে।',
         'অ্যাকাউন্টের চার্জ বা ফি সংক্রান্ত তাৎক্ষণিক তথ্যের জন্য অনুগ্রহ করে ব্যাংকের ২৪/৭ হেল্পলাইন 16218-এ কল করুন অথবা আপনার নিকটস্থ Prime Bank শাখায় যোগাযোগ করুন।',
       ],
       helplineNote: 'হিসাব, সুদ, চার্জ ও ঋণ ব্যাংকের প্রচলিত শর্তাবলি সাপেক্ষে।',

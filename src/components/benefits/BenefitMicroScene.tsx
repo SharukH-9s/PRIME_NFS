@@ -279,7 +279,7 @@ function PaymentCollectionScene({
       <div className="flex items-center justify-between text-[11px] font-semibold text-[#106B37]">
         <span>{lang === 'bn' ? 'পেমেন্ট মাধ্যম' : 'Active Rail'}</span>
         <span className="font-bold text-[#1A4621]">
-          {PAYMENT_RAILS[shownRail]} · {lang === 'bn' ? 'তাৎক্ষণিক পেমেন্ট' : 'Instant'}
+          {PAYMENT_RAILS[shownRail]} · {lang === 'bn' ? 'সহজ পেমেন্ট' : 'Supported'}
         </span>
       </div>
     </div>
@@ -305,7 +305,7 @@ function FreeTxScene({
   const routeEastId = `yes-map-e-${uid}`;
   const routeSouthId = `yes-map-s-${uid}`;
   const zeroBadge = lang === 'bn' ? '৳ ০' : 'BDT 0';
-  const districtTag = lang === 'bn' ? '৬৪ জেলা' : '64 Districts';
+  const districtTag = lang === 'bn' ? 'আন্তঃজেলা' : 'Inter-District';
   const subCaption = lang === 'bn' ? 'আন্তঃজেলা চার্জ ফ্রি*' : 'Zero Inter-District Fee*';
   const animate = active && !reducedMotion;
 
@@ -562,7 +562,7 @@ function ChequeAtmScene({
           </div>
 
           <span className="rounded-full bg-[#1A4621] px-2.5 py-0.5 text-[11px] font-bold text-[#34B04A]">
-            {lang === 'bn' ? '১ম বই ফ্রি' : '1st Free'}
+            {lang === 'bn' ? '১ম বই ফ্রি*' : '1st Free*'}
           </span>
         </div>
       </div>
@@ -786,7 +786,7 @@ function SupplierNetworkScene({
       </svg>
 
       <span className="text-[11px] font-bold text-[#106B37]">
-        {lang === 'bn' ? 'বিশ্বস্ত সাপ্লায়ার নেটওয়ার্ক' : 'Verified Supplier Network'}
+        {lang === 'bn' ? 'সাপ্লায়ার নেটওয়ার্ক' : 'Supplier Network'}
       </span>
     </div>
   );
