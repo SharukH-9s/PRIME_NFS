@@ -56,7 +56,7 @@ export function HeroSection() {
 
       // Refined full-bleed cinematic dolly settle (natural framing — banker left, sunlit handshake center, entrepreneur right)
       if (photoRef.current) {
-        const startScale = isDesktop ? 1.07 : 1.02;
+        const startScale = isDesktop ? 1.07 : 1.0;
         const endScale = isDesktop ? 1.02 : 1.0;
         const scale = startScale - (startScale - endScale) * revealT;
         photoRef.current.style.transform = `scale(${scale.toFixed(4)})`;
@@ -185,7 +185,7 @@ export function HeroSection() {
             height={1080}
             fetchPriority="high"
             decoding="async"
-            className="h-[78%] w-full object-cover object-[58%_14%] [mask-image:linear-gradient(180deg,#000_0%,#000_72%,transparent_100%)] will-change-transform lg:h-full lg:object-[50%_26%] lg:[mask-image:none]"
+            className="h-[68%] w-full object-cover object-[51%_12%] [mask-image:linear-gradient(180deg,#000_0%,#000_74%,transparent_100%)] will-change-transform lg:h-full lg:object-[50%_26%] lg:[mask-image:none]"
           />
 
           {/* Subtle Scroll-Scrubbed Atmospheric Tint (Keeps skin tones & daylight natural from frame 1) */}
