@@ -46,7 +46,7 @@ export function StoryJourneySection() {
   const scrollTriggerRef = useRef<ScrollTrigger | null>(null);
 
   const stages = dict.what.stages;
-  const usePinnedDesktop = isDesktop && !prefersReducedMotion;
+  const usePinnedStage = !prefersReducedMotion;
 
   // Keep desktop vs mobile layout cleanly synced without duplicate DOM trees
   useEffect(() => {
@@ -60,7 +60,7 @@ export function StoryJourneySection() {
   // Scroll smoothly to exact ScrollTrigger progress for any clicked stage beat (no scroll-trapping)
   const jumpToStage = useCallback(
     (stageIdx: 0 | 1 | 2) => {
-      if (usePinnedDesktop && scrollTriggerRef.current) {
+      if (usePinnedStage && scrollTriggerRef.current) {
         const st = scrollTriggerRef.current;
         const targetProgress = BEAT_SCROLL_TARGETS[stageIdx];
         const targetY = st.start + (st.end - st.start) * targetProgress;
@@ -74,7 +74,7 @@ export function StoryJourneySection() {
         scrollToY(top, { duration: 0.6 });
       }
     },
-    [usePinnedDesktop],
+    [usePinnedStage],
   );
 
   // Listen for stage jump events dispatched from Hero / navigation triggers
@@ -91,9 +91,9 @@ export function StoryJourneySection() {
     return () => window.removeEventListener('prime-yes:select-stage', onSelectStageEvent);
   }, [jumpToStage]);
 
-  // Desktop Borderless Full-Viewport Pinned Studio Choreography (1:1 scrub: true)
+  // Unified Borderless Full-Viewport Pinned Studio Choreography (Desktop + Phone)
   useEffect(() => {
-    if (!usePinnedDesktop) {
+    if (!usePinnedStage) {
       scrollTriggerRef.current = null;
       return;
     }
@@ -193,11 +193,27 @@ export function StoryJourneySection() {
     const st = ScrollTrigger.create({
       trigger: container,
       start: 'top top',
-      end: 'bottom bottom',
-      scrub: 0.65,
+      end: () => `+=${Math.max(1, container.offsetHeight - pinEl.offsetHeight)}`,
+      scrub: isDesktop ? 0.65 : 0.22,
       animation: scrubTween,
+      invalidateOnRefresh: true,
       refreshPriority: 1,
     });
+
+    // Keep ScrollTrigger & studio scale synced on viewport/font/language resize
+    let refreshRaf = 0;
+    const resizeObserver =
+      typeof ResizeObserver !== 'undefined'
+        ? new ResizeObserver(() => {
+            if (refreshRaf) return;
+            refreshRaf = window.requestAnimationFrame(() => {
+              refreshRaf = 0;
+              applyStageFrame(lastStageP, scrubProxy.p);
+              ScrollTrigger.refresh();
+            });
+          })
+        : null;
+    resizeObserver?.observe(pinEl);
 
     // When scrolling down past #what so the bottom 3px bar leaves viewport, automatically park
     // the coin at the marked position on YES so scrolling back up reverses from there and
@@ -227,6 +243,8 @@ export function StoryJourneySection() {
     ScrollTrigger.refresh();
 
     return () => {
+      if (refreshRaf) window.cancelAnimationFrame(refreshRaf);
+      resizeObserver?.disconnect();
       if (barExitCheckRaf) window.cancelAnimationFrame(barExitCheckRaf);
       window.removeEventListener('scroll', onWindowScroll);
       st.kill();
@@ -235,15 +253,15 @@ export function StoryJourneySection() {
         scrollTriggerRef.current = null;
       }
     };
-  }, [usePinnedDesktop]);
+  }, [isDesktop, usePinnedStage]);
 
   const activeStageIndex: 0 | 1 | 2 = activeBeat === 3 ? 2 : activeBeat;
   const activeStage = stages[activeStageIndex] ?? stages[0];
 
   // =========================================================================
-  // MOBILE (<1024px) & REDUCED MOTION: Unpinned Vertical Editorial Showcase
+  // REDUCED MOTION ONLY: Unpinned Static Editorial Showcase
   // =========================================================================
-  if (!usePinnedDesktop) {
+  if (!usePinnedStage) {
     return (
       <section
         id="what"
@@ -411,26 +429,22 @@ export function StoryJourneySection() {
             ))}
           </div>
 
-          {/* Resolution Milestones Summary */}
+          {/* Resolution Milestones Bullet Points (Matching PC) */}
           <div className="mt-9 border-t border-[#CCEBD2] pt-7 sm:mt-14 sm:pt-10">
             <h3 className="font-display text-xl font-bold text-[#1A4621] sm:text-2xl">
               {dict.what.resolutionHeading}
             </h3>
-            <ul className="mt-4 grid grid-cols-1 gap-2.5 sm:mt-5 sm:grid-cols-3 sm:gap-3">
-              {dict.what.resolutionMilestones.map((milestone, idx) => (
-                <motion.li
+            <ul className="mt-4 space-y-3 sm:mt-5">
+              {dict.what.resolutionMilestones.map((milestone) => (
+                <li
                   key={milestone}
-                  initial={prefersReducedMotion ? false : { opacity: 0, y: 14 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true, amount: 0.25 }}
-                  transition={{ duration: 0.45, delay: prefersReducedMotion ? 0 : idx * 0.07, ease: [0.16, 1, 0.3, 1] }}
-                  className="flex items-start gap-2.5 rounded-2xl border border-[#CCEBD2] bg-white px-3.5 py-3 text-sm font-semibold text-[#1A4621] sm:px-4 sm:py-3.5"
+                  className="flex items-start gap-3 text-base font-semibold text-[#231F20]"
                 >
-                  <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#EBF7ED] text-[#106B37]">
-                    <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span className="mt-1 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#34B04A] text-[#231F20]">
+                    <Check className="h-3.5 w-3.5 stroke-[2.5]" aria-hidden="true" />
                   </span>
                   <span>{milestone}</span>
-                </motion.li>
+                </li>
               ))}
             </ul>
           </div>
@@ -440,7 +454,7 @@ export function StoryJourneySection() {
   }
 
   // =========================================================================
-  // DESKTOP (lg+): Borderless Full-Viewport 100dvh Pinned Light Studio
+  // UNIFIED PINNED LIGHT STUDIO (Desktop lg+ Side-by-Side | Mobile Stacked)
   // =========================================================================
   return (
     <section
@@ -454,47 +468,88 @@ export function StoryJourneySection() {
       <div
         ref={pinTriggerRef}
         className="relative"
-        style={{ height: 'calc(100dvh + 5800px)' }}
+        style={isDesktop ? { height: 'calc(100dvh + 5800px)' } : undefined}
       >
         <div
           ref={pinRef}
-          className="sticky top-0 h-[100dvh] w-full overflow-hidden"
+          className="sticky top-0 flex h-[100dvh] w-full flex-col overflow-hidden lg:block"
           style={{
             background:
               'linear-gradient(180deg, #FFFFFF 0%, rgba(255,255,255,0) 14%), radial-gradient(54% 52% at 68% 48%, rgba(255,255,255,0.92) 0%, rgba(235,247,237,0.45) 56%, rgba(235,247,237,0) 100%), radial-gradient(58% 64% at 12% 86%, rgba(52,176,74,0.14) 0%, rgba(204,235,210,0.42) 48%, rgba(235,247,237,0) 82%), radial-gradient(52% 58% at 92% 18%, rgba(52,176,74,0.11) 0%, rgba(204,235,210,0.34) 46%, rgba(235,247,237,0) 80%), linear-gradient(155deg, #FFFFFF 0%, #F2FAF4 38%, #E4F5E7 72%, #D7EEDC 100%)',
           }}
         >
-          {/* Full-Viewport Borderless 2.5D Photorealistic Studio Stage */}
-          <PrimeYesStudioStage
-            ref={stageRef}
-            activeBeat={activeBeat}
-            reticleLabel={activeStage.reticleLabel}
-            langKey={lang}
-          />
+          {/* Desktop Full-Viewport Borderless 2.5D Photorealistic Studio Stage */}
+          {isDesktop && (
+            <PrimeYesStudioStage
+              ref={stageRef}
+              activeBeat={activeBeat}
+              reticleLabel={activeStage.reticleLabel}
+              langKey={lang}
+            />
+          )}
 
-          {/* Left Editorial Narrative Column (Vertically Centered Beside 2.5D Studio) */}
-          <div className="relative z-20 mx-auto flex h-full w-full max-w-7xl flex-col justify-center px-8 pt-20 pb-8">
-            <div className="max-w-[440px]">
+          {/* Narrative Column (Top Pinned Header on Mobile/Tablet | Left Vertically Centered on Desktop) */}
+          <div className="relative z-20 mx-auto w-full max-w-7xl shrink-0 px-4 pt-[68px] pb-1 sm:px-6 sm:pt-28 lg:flex lg:h-full lg:flex-col lg:justify-center lg:px-8 lg:pt-20 lg:pb-8">
+            {/* Compact Clickable 1-2-3 Stage Pill Bar on Phone / Tablet */}
+            {!isDesktop && (
+              <div
+                role="tablist"
+                aria-label={dict.what.chapterBarLabel}
+                className="mb-3 flex items-center gap-1.5"
+              >
+                {stages.map((stage) => {
+                  const isCurrent = activeBeat === stage.index;
+                  const isCompleted = activeBeat > stage.index;
+                  return (
+                    <button
+                      key={stage.index}
+                      type="button"
+                      role="tab"
+                      aria-selected={isCurrent}
+                      onClick={() => jumpToStage(stage.index)}
+                      className={`flex min-h-8 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-full px-2.5 text-xs font-bold transition-colors duration-200 ${
+                        isCurrent
+                          ? 'bg-[#1A4621] text-white shadow-[0_4px_12px_-6px_rgba(14,43,20,0.45)]'
+                          : isCompleted
+                            ? 'bg-[#CCEBD2] text-[#1A4621]'
+                            : 'bg-white/85 text-[#4F4C4D] ring-1 ring-[#CCEBD2]'
+                      }`}
+                    >
+                      <span
+                        className={`tabular-nums ${
+                          isCurrent ? 'text-[#34B04A]' : 'text-[#106B37]'
+                        }`}
+                      >
+                        {stage.stepNum}
+                      </span>
+                      <span className="truncate">{stage.title}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+
+            <div className="min-h-[144px] sm:min-h-[158px] lg:min-h-0 lg:max-w-[440px]">
               <AnimatePresence mode="wait" initial={false}>
                 {activeBeat === 3 ? (
                   <motion.div
                     key={`${lang}-resolution`}
-                    initial={{ opacity: 0, y: 14 }}
+                    initial={{ opacity: 0, y: 10 }}
                     animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: -10 }}
-                    transition={{ duration: 0.36, ease: [0.16, 1, 0.3, 1] }}
+                    exit={{ opacity: 0, y: -6 }}
+                    transition={{ duration: isDesktop ? 0.34 : 0.2, ease: [0.16, 1, 0.3, 1] }}
                   >
-                    <h3 className="font-display text-[clamp(1.6rem,2.3vw,2.1rem)] font-bold leading-snug text-[#1A4621]">
+                    <h3 className="font-display text-[1.35rem] font-bold leading-snug text-[#1A4621] sm:text-2xl lg:text-[clamp(1.6rem,2.3vw,2.1rem)]">
                       {dict.what.resolutionHeading}
                     </h3>
-                    <ul className="mt-5 space-y-3">
+                    <ul className="mt-3 space-y-2 sm:mt-4 sm:space-y-2.5 lg:mt-5 lg:space-y-3">
                       {dict.what.resolutionMilestones.map((milestone) => (
                         <li
                           key={milestone}
-                          className="flex items-start gap-3 text-base font-semibold text-[#231F20]"
+                          className="flex items-start gap-2.5 text-sm font-semibold text-[#231F20] sm:text-base lg:gap-3"
                         >
-                          <span className="mt-1 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#34B04A] text-[#231F20]">
-                            <Check className="h-3.5 w-3.5 stroke-[2.5]" aria-hidden="true" />
+                          <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-[#34B04A] text-[#231F20] sm:mt-1 sm:h-5 sm:w-5">
+                            <Check className="h-3 w-3 stroke-[2.6] sm:h-3.5 sm:w-3.5" aria-hidden="true" />
                           </span>
                           <span>{milestone}</span>
                         </li>
@@ -504,25 +559,25 @@ export function StoryJourneySection() {
                 ) : (
                   <motion.div
                     key={`${lang}-beat-${activeStage.index}`}
-                    initial={{ opacity: 0, y: 14 }}
+                    initial={{ opacity: 0, y: 10 }}
                     animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: -10 }}
-                    transition={{ duration: 0.34, ease: [0.16, 1, 0.3, 1] }}
+                    exit={{ opacity: 0, y: -6 }}
+                    transition={{ duration: isDesktop ? 0.32 : 0.2, ease: [0.16, 1, 0.3, 1] }}
                   >
-                    <span className="yes-slant rounded-md bg-[#34B04A] px-3.5 py-1 text-sm font-extrabold text-[#231F20]">
+                    <span className="yes-slant rounded-md bg-[#34B04A] px-3 py-0.5 text-xs font-extrabold text-[#231F20] sm:px-3.5 sm:py-1 sm:text-sm">
                       <span>{activeStage.badge}</span>
                     </span>
 
-                    <h3 className="font-display mt-4 text-[clamp(1.75rem,2.6vw,2.35rem)] font-bold leading-tight text-[#1A4621]">
+                    <h3 className="font-display mt-2.5 text-[1.55rem] font-bold leading-tight text-[#1A4621] sm:mt-3.5 sm:text-3xl lg:mt-4 lg:text-[clamp(1.75rem,2.6vw,2.35rem)]">
                       {activeStage.title}
                     </h3>
 
-                    <p className="prose-measure mt-3 text-[17px] leading-relaxed text-[#231F20]">
+                    <p className="prose-measure mt-1.5 text-[14.5px] leading-relaxed text-[#231F20] sm:mt-2.5 sm:text-base lg:mt-3 lg:text-[17px]">
                       {activeStage.description}
                     </p>
 
                     {activeStage.actionLabel && (
-                      <div className="mt-6">
+                      <div className="mt-4 lg:mt-6">
                         <button
                           type="button"
                           onClick={() => navigate('/nfs')}
@@ -539,18 +594,36 @@ export function StoryJourneySection() {
             </div>
           </div>
 
-        {/* Bottom 3px Deep-Green Hairline Progress Bar */}
-        <div
-          className="pointer-events-none absolute inset-x-0 bottom-0 z-20 h-[3px] bg-[#1A4621]/14"
-          aria-hidden="true"
-        >
+          {/* Mobile / Tablet Dedicated Lower 2.5D Photorealistic Studio Stage (Zero Overlap with Copy) */}
+          {!isDesktop && (
+            <div className="relative min-h-[260px] w-full flex-1">
+              <PrimeYesStudioStage
+                ref={stageRef}
+                activeBeat={activeBeat}
+                reticleLabel={activeStage.reticleLabel}
+                langKey={lang}
+                isMobile
+              />
+            </div>
+          )}
+
+          {/* Bottom 3px Deep-Green Hairline Progress Bar */}
           <div
-            ref={progressBarRef}
-            className="h-full w-full origin-left bg-[#1A4621] will-change-transform"
-            style={{ transform: 'scaleX(0.05)' }}
-          />
+            className="pointer-events-none absolute inset-x-0 bottom-0 z-20 h-[3px] bg-[#1A4621]/14"
+            aria-hidden="true"
+          >
+            <div
+              ref={progressBarRef}
+              className="h-full w-full origin-left bg-[#1A4621] will-change-transform"
+              style={{ transform: 'scaleX(0.05)' }}
+            />
+          </div>
         </div>
-        </div>
+
+        {/* In-flow sticky runway spacer inside content box on mobile/tablet so position:sticky pins reliably */}
+        {!isDesktop && (
+          <div aria-hidden="true" className="pointer-events-none h-[2600px] sm:h-[3200px]" />
+        )}
       </div>
     </section>
   );

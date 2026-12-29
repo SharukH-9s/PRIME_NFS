@@ -10,6 +10,7 @@ export interface PrimeYesStudioStageProps {
   activeBeat: 0 | 1 | 2 | 3;
   reticleLabel: string;
   langKey: string;
+  isMobile?: boolean;
 }
 
 const clamp01 = (v: number): number => (v < 0 ? 0 : v > 1 ? 1 : v);
@@ -51,10 +52,12 @@ export function PrimeYesStudioStage({
   activeBeat,
   reticleLabel,
   langKey,
+  isMobile = false,
 }: PrimeYesStudioStageProps) {
   const prefersReducedMotion = useReducedMotion();
 
   const outerStageRef = useRef<HTMLDivElement>(null);
+  const opticalFrameRef = useRef<HTMLDivElement>(null);
   const floorAxisRef = useRef<SVGSVGElement>(null);
 
   const folioRef = useRef<HTMLDivElement>(null);
@@ -295,11 +298,24 @@ export function PrimeYesStudioStage({
       // SVG line: (260, 860) -> (1420, 414) in 1440x900 viewBox
       const stageWidth = outerStageRef.current?.clientWidth || window.innerWidth || 1440;
       const stageHeight = outerStageRef.current?.clientHeight || window.innerHeight || 900;
+      const mobileScale = isMobile
+        ? Math.min(0.88, Math.max(0.54, Math.min((stageWidth - 12) / 560, (stageHeight - 68) / 420)))
+        : 1;
+
+      if (opticalFrameRef.current) {
+        opticalFrameRef.current.style.transform = isMobile
+          ? `translate3d(-50%, -50%, 0) scale(${mobileScale.toFixed(4)})`
+          : 'translate3d(-50%, -50%, 0)';
+      }
+
+      const anchorX = isMobile ? stageWidth * 0.5 : stageWidth * 0.66;
+      const anchorY = isMobile ? stageHeight * 0.39 : stageHeight * 0.5;
+
       const svgScale = Math.max(stageWidth / 1440, stageHeight / 900);
       const svgOffX = (stageWidth - 1440 * svgScale) / 2;
       const svgOffY = (stageHeight - 900 * svgScale) / 2;
-      const svgToTokenX = (sx: number) => svgOffX + sx * svgScale - stageWidth * 0.66;
-      const svgToTokenY = (sy: number) => svgOffY + sy * svgScale - stageHeight * 0.5;
+      const svgToTokenX = (sx: number) => (svgOffX + sx * svgScale - anchorX) / mobileScale;
+      const svgToTokenY = (sy: number) => (svgOffY + sy * svgScale - anchorY) / mobileScale;
 
       const LINE_SLOPE = 446 / 1160; // (860 - 414) / (1420 - 260) ≈ tan(21.03°)
       const lineSy = (sx: number) => 860 - LINE_SLOPE * (sx - 260);
@@ -307,28 +323,34 @@ export function PrimeYesStudioStage({
       const NX = -0.3589;
       const NY = -0.9334;
 
-      const tokenBaseH = tokenWrapRef.current?.offsetHeight || 120;
+      const tokenBaseH = isMobile ? 118 : tokenWrapRef.current?.offsetHeight || 120;
       const landedScale = 0.54;
       const coinR = tokenBaseH * 0.465 * landedScale;
-      const barTargetY = stageHeight / 2 - 3 - coinR;
+      const barTargetY = (stageHeight - 3 - anchorY) / mobileScale - coinR;
 
       // Marked Perch Spot (settled mark on upper-right orbital ring above "S")
       const markedX = 184;
       const markedY = -104;
       const markedScale = 0.56;
+
+      // Visible SVG horizontal bounds so mobile portrait keeps the entire coin slide cleanly on-screen
+      const visMinSx = -svgOffX / svgScale;
+      const visMaxSx = (stageWidth - svgOffX) / svgScale;
       // Entry point sitting flush on the -21deg diagonal line directly below "S"
-      const rampStartSx = 1190;
+      const rampStartSx = isMobile ? Math.min(1190, visMaxSx - 68) : 1190;
       const rampStartX = svgToTokenX(rampStartSx) + NX * coinR;
       const rampStartY = svgToTokenY(lineSy(rampStartSx)) + NY * coinR;
 
       // Exact bottom intersection where the -21deg line meets the 3px bottom bar (clamped safely on-screen)
       const barSyInSvg = (stageHeight - 3 - svgOffY) / svgScale;
       const rawEndSx = 260 + (860 - barSyInSvg) / LINE_SLOPE;
-      const rampEndSx = Math.max(240, Math.min(760, rawEndSx));
+      const rampEndSx = isMobile
+        ? Math.max(visMinSx + 68, Math.min(760, rawEndSx))
+        : Math.max(240, Math.min(760, rawEndSx));
       const rampEndX = svgToTokenX(rampEndSx);
 
-      const tokenToSvgX = (tx: number) => (stageWidth * 0.66 + tx - svgOffX) / svgScale;
-      const tokenToSvgY = (ty: number) => (stageHeight * 0.5 + ty - svgOffY) / svgScale;
+      const tokenToSvgX = (tx: number) => (anchorX + tx * mobileScale - svgOffX) / svgScale;
+      const tokenToSvgY = (ty: number) => (anchorY + ty * mobileScale - svgOffY) / svgScale;
 
       // Reusable deterministic trajectory sampler for both the coin and its trailing wake
       const sampleSlidePose = (sampleP: number) => {
@@ -544,25 +566,26 @@ export function PrimeYesStudioStage({
       }
 
       // Coin landing shadow & emerald clink ripple directly on the 3px bottom bar where the line ends
+      const screenTX = tX * mobileScale;
       if (dropBarShadowRef.current) {
         const nearBar = seg(p, 0.955, 0.985);
         const heightAboveBar = Math.max(0, barTargetY - tY);
         const distNorm = clamp01(heightAboveBar / 140);
         const shadowOp = nearBar * lerp(0.55, 0.06, distNorm);
-        const shadowScaleX = lerp(0.95, 1.6, distNorm);
-        dropBarShadowRef.current.style.transform = `translate3d(calc(-50% + ${tX.toFixed(1)}px), 0, 0) scaleX(${shadowScaleX.toFixed(3)})`;
+        const shadowScaleX = lerp(0.95, 1.6, distNorm) * mobileScale;
+        dropBarShadowRef.current.style.transform = `translate3d(calc(-50% + ${screenTX.toFixed(1)}px), 0, 0) scaleX(${shadowScaleX.toFixed(3)})`;
         dropBarShadowRef.current.style.opacity = shadowOp.toFixed(3);
       }
 
       if (dropImpactRingRef.current) {
         const ringT = seg(p, 0.970, 0.996);
-        const ringScaleX = lerp(0.45, 2.2, easeOut(ringT));
-        const ringScaleY = lerp(0.45, 1.25, easeOut(ringT));
+        const ringScaleX = lerp(0.45, 2.2, easeOut(ringT)) * mobileScale;
+        const ringScaleY = lerp(0.45, 1.25, easeOut(ringT)) * mobileScale;
         const ringOp =
           ringT > 0 && ringT < 1
             ? Math.sin(ringT * Math.PI) * Math.max(0.45, barStrikeStrength) * 0.85
             : 0;
-        dropImpactRingRef.current.style.transform = `translate3d(calc(-50% + ${tX.toFixed(1)}px), 50%, 0) scale(${ringScaleX.toFixed(3)}, ${ringScaleY.toFixed(3)})`;
+        dropImpactRingRef.current.style.transform = `translate3d(calc(-50% + ${screenTX.toFixed(1)}px), 50%, 0) scale(${ringScaleX.toFixed(3)}, ${ringScaleY.toFixed(3)})`;
         dropImpactRingRef.current.style.opacity = ringOp.toFixed(3);
       }
 
@@ -614,7 +637,7 @@ export function PrimeYesStudioStage({
         reticleWrapRef.current.style.opacity = rOp.toFixed(3);
       }
     },
-  }));
+  }), [isMobile]);
 
   return (
     <div
@@ -728,8 +751,15 @@ export function PrimeYesStudioStage({
         />
       </svg>
 
-      {/* Optical Studio Stage Frame (Right-Centered 66% x 50% — Zero Overlap with Left Narrative Column) */}
-      <div className="absolute top-[50%] left-[66%] h-[min(78vh,620px)] w-[min(56vw,780px)] -translate-x-1/2 -translate-y-1/2">
+      {/* Optical Studio Stage Frame (Right-Centered 66% x 50% on Desktop; Centered Scaled Studio on Mobile) */}
+      <div
+        ref={opticalFrameRef}
+        className={
+          isMobile
+            ? 'absolute top-[39%] left-[50%] h-[500px] w-[580px] origin-center will-change-transform'
+            : 'absolute top-[50%] left-[66%] h-[min(78vh,620px)] w-[min(56vw,780px)] -translate-x-1/2 -translate-y-1/2'
+        }
+      >
         {/* === GROUNDED FLOOR SHADOW ELLIPSES === */}
         <div
           ref={folioShadowRef}
@@ -777,7 +807,9 @@ export function PrimeYesStudioStage({
           ref={orbitWrapRef}
           viewBox="0 0 680 440"
           fill="none"
-          className="absolute top-1/2 left-1/2 w-[clamp(360px,46vw,640px)] -translate-x-1/2 -translate-y-1/2 opacity-0"
+          className={`absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 opacity-0 ${
+            isMobile ? 'w-[560px]' : 'w-[clamp(360px,46vw,640px)]'
+          }`}
         >
           <g transform="rotate(-14 340 220)">
             <ellipse
@@ -832,7 +864,9 @@ export function PrimeYesStudioStage({
         <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2">
           <div
             ref={folioRef}
-            className="relative aspect-[545/760] w-[clamp(225px,22vw,310px)] will-change-transform"
+            className={`relative aspect-[545/760] will-change-transform ${
+              isMobile ? 'w-[280px]' : 'w-[clamp(225px,22vw,310px)]'
+            }`}
           >
             <img
               src="/assets/studio/prop-license-folio.webp"
@@ -1010,7 +1044,9 @@ export function PrimeYesStudioStage({
         <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2">
           <div
             ref={qrRef}
-            className="relative aspect-[740/652] w-[clamp(290px,31vw,445px)] opacity-0 will-change-transform"
+            className={`relative aspect-[740/652] opacity-0 will-change-transform ${
+              isMobile ? 'w-[400px]' : 'w-[clamp(290px,31vw,445px)]'
+            }`}
           >
             <img
               src="/assets/studio/prop-qr-standee.webp"
@@ -1148,7 +1184,9 @@ export function PrimeYesStudioStage({
         <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2">
           <div
             ref={yesRef}
-            className="relative aspect-[840/311] w-[clamp(290px,33vw,470px)] opacity-0 will-change-transform"
+            className={`relative aspect-[840/311] opacity-0 will-change-transform ${
+              isMobile ? 'w-[420px]' : 'w-[clamp(290px,33vw,470px)]'
+            }`}
           >
             <img
               src="/assets/studio/prop-yes-sculpture.webp"
@@ -1166,7 +1204,9 @@ export function PrimeYesStudioStage({
           <div
             ref={tokenWrapRef}
             style={{ perspective: '1000px' }}
-            className="relative h-[clamp(96px,9.5vw,132px)] w-[clamp(96px,9.5vw,132px)] opacity-0 will-change-transform"
+            className={`relative opacity-0 will-change-transform ${
+              isMobile ? 'h-[118px] w-[118px]' : 'h-[clamp(96px,9.5vw,132px)] w-[clamp(96px,9.5vw,132px)]'
+            }`}
           >
             <div ref={tokenFlipRef} className="yes-token-3d h-full w-full">
               {/* Front Face: Official Emerald Verification Seal */}
@@ -1199,7 +1239,9 @@ export function PrimeYesStudioStage({
         <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2">
           <div
             ref={stampRef}
-            className="relative aspect-[447/640] w-[clamp(132px,13vw,186px)] will-change-transform"
+            className={`relative aspect-[447/640] will-change-transform ${
+              isMobile ? 'w-[168px]' : 'w-[clamp(132px,13vw,186px)]'
+            }`}
           >
             <img
               src="/assets/studio/prop-emboss-stamp.webp"
@@ -1212,47 +1254,78 @@ export function PrimeYesStudioStage({
           </div>
         </div>
 
-        {/* === GOLFMASTER-STYLE FLOATING TECHNICAL RETICLE CALLOUT === */}
+        {/* === GOLFMASTER-STYLE FLOATING TECHNICAL RETICLE CALLOUT (Desktop Inside Frame) === */}
+        {!isMobile && (
+          <div
+            ref={reticleWrapRef}
+            className="absolute right-[6%] bottom-[8%] z-20 flex max-w-[92%] items-center will-change-[opacity]"
+          >
+            <svg
+              viewBox="0 0 44 24"
+              fill="none"
+              className="h-6 w-11 shrink-0"
+              aria-hidden="true"
+            >
+              <circle cx="12" cy="12" r="10" fill="#FFFFFF" stroke="#106B37" strokeOpacity="0.45" strokeWidth="1.25" />
+              <circle cx="12" cy="12" r="4.25" fill="#34B04A" />
+              <line x1="22" y1="12" x2="44" y2="12" stroke="#106B37" strokeOpacity="0.55" strokeWidth="1.25" />
+            </svg>
+
+            {prefersReducedMotion ? (
+              <span className="inline-flex min-w-fit items-center rounded-full border border-[#CCEBD2] bg-white px-4 py-1.5 text-sm font-bold text-[#1A4621] shadow-[0_10px_24px_-10px_rgba(26,70,33,0.22)]">
+                {reticleLabel}
+              </span>
+            ) : (
+              <AnimatePresence mode="wait" initial={false}>
+                <motion.span
+                  key={`${langKey}-${activeBeat}`}
+                  initial={{ opacity: 0, clipPath: 'inset(0 100% 0 0)' }}
+                  animate={{ opacity: 1, clipPath: 'inset(0 0% 0 0)' }}
+                  exit={{ opacity: 0, clipPath: 'inset(0 0 0 100%)' }}
+                  transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
+                  className="inline-flex min-w-fit items-center rounded-full border border-[#CCEBD2] bg-white px-4 py-1.5 text-sm font-bold text-[#1A4621] shadow-[0_10px_24px_-10px_rgba(26,70,33,0.22)]"
+                >
+                  {reticleLabel}
+                </motion.span>
+              </AnimatePresence>
+            )}
+          </div>
+        )}
+      </div>
+
+      {/* Mobile Centered Technical Reticle Callout (Unscaled crisp pill pinned near bottom) */}
+      {isMobile && (
         <div
           ref={reticleWrapRef}
-          className="absolute right-[6%] bottom-[8%] z-20 flex max-w-[92%] items-center will-change-[opacity]"
+          className="absolute inset-x-0 bottom-5 z-20 flex justify-center px-4 will-change-[opacity]"
         >
-          <svg
-            viewBox="0 0 44 24"
-            fill="none"
-            className="h-6 w-11 shrink-0"
-            aria-hidden="true"
-          >
-            <circle cx="12" cy="12" r="10" fill="#FFFFFF" stroke="#106B37" strokeOpacity="0.45" strokeWidth="1.25" />
-            <circle cx="12" cy="12" r="4.25" fill="#34B04A" />
-            <line x1="22" y1="12" x2="44" y2="12" stroke="#106B37" strokeOpacity="0.55" strokeWidth="1.25" />
-          </svg>
-
-          {prefersReducedMotion ? (
-            <span className="inline-flex min-w-fit items-center rounded-full border border-[#CCEBD2] bg-white px-4 py-1.5 text-sm font-bold text-[#1A4621] shadow-[0_10px_24px_-10px_rgba(26,70,33,0.22)]">
-              {reticleLabel}
-            </span>
-          ) : (
+          <div className="inline-flex max-w-full items-center gap-2 rounded-full border border-[#CCEBD2] bg-white/95 px-3.5 py-1.5 shadow-[0_10px_24px_-10px_rgba(26,70,33,0.22)]">
+            <svg viewBox="0 0 16 16" fill="none" className="h-4 w-4 shrink-0" aria-hidden="true">
+              <circle cx="8" cy="8" r="6" stroke="#106B37" strokeOpacity="0.45" strokeWidth="1.25" />
+              <circle cx="8" cy="8" r="2.75" fill="#34B04A" />
+            </svg>
             <AnimatePresence mode="wait" initial={false}>
               <motion.span
                 key={`${langKey}-${activeBeat}`}
-                initial={{ opacity: 0, clipPath: 'inset(0 100% 0 0)' }}
-                animate={{ opacity: 1, clipPath: 'inset(0 0% 0 0)' }}
-                exit={{ opacity: 0, clipPath: 'inset(0 0 0 100%)' }}
-                transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
-                className="inline-flex min-w-fit items-center rounded-full border border-[#CCEBD2] bg-white px-4 py-1.5 text-sm font-bold text-[#1A4621] shadow-[0_10px_24px_-10px_rgba(26,70,33,0.22)]"
+                initial={{ opacity: 0, y: 4 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -4 }}
+                transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
+                className="truncate text-xs font-bold text-[#1A4621] sm:text-sm"
               >
                 {reticleLabel}
               </motion.span>
             </AnimatePresence>
-          )}
+          </div>
         </div>
-      </div>
+      )}
 
       {/* Bottom-Bar Coin Landing Contact Shadow & Emerald Strike Ripple */}
       <div
         ref={dropBarShadowRef}
-        className="pointer-events-none absolute bottom-[3px] left-[66%] z-10 h-1.5 w-14 rounded-full opacity-0 will-change-[transform,opacity]"
+        className={`pointer-events-none absolute bottom-[3px] z-10 h-1.5 w-14 rounded-full opacity-0 will-change-[transform,opacity] ${
+          isMobile ? 'left-[50%]' : 'left-[66%]'
+        }`}
         style={{
           background:
             'radial-gradient(ellipse at center, rgba(14,43,20,0.65) 0%, rgba(26,70,33,0.18) 55%, rgba(26,70,33,0) 80%)',
@@ -1260,7 +1333,9 @@ export function PrimeYesStudioStage({
       />
       <div
         ref={dropImpactRingRef}
-        className="pointer-events-none absolute bottom-[3px] left-[66%] z-20 h-6 w-16 rounded-full border-2 border-[#34B04A] opacity-0 will-change-[transform,opacity]"
+        className={`pointer-events-none absolute bottom-[3px] z-20 h-6 w-16 rounded-full border-2 border-[#34B04A] opacity-0 will-change-[transform,opacity] ${
+          isMobile ? 'left-[50%]' : 'left-[66%]'
+        }`}
       />
     </div>
   );
