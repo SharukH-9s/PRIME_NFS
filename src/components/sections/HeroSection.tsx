@@ -185,7 +185,7 @@ export function HeroSection() {
             height={1080}
             fetchPriority="high"
             decoding="async"
-            className="h-full w-full object-cover object-[64%_16%] will-change-transform lg:object-[50%_26%]"
+            className="h-full w-full object-cover object-[58%_16%] will-change-transform lg:object-[50%_26%]"
           />
 
           {/* Subtle Scroll-Scrubbed Atmospheric Tint (Keeps skin tones & daylight natural from frame 1) */}
