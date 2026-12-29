@@ -47,7 +47,7 @@ function fluidMobileRise(t: number): number {
 function getStackBounds(isDesktop: boolean): { startP: number; endP: number } {
   return isDesktop
     ? { startP: STACK_START_P, endP: STACK_END_P }
-    : { startP: 0.02, endP: 0.94 };
+    : { startP: 0.02, endP: 0.92 };
 }
 
 /** Magnetic pull-in S-curve: calm release -> brisk upward pull -> crisp magnetic lock-in */
@@ -142,9 +142,9 @@ export function BenefitStackingDeck({
     const total = cards.length;
     const totalSteps = Math.max(1, total - 1);
     const stepLipPx = isDesktop ? STEP_LIP_PX : 8;
-    const waitGapPx = isDesktop ? WAIT_GAP_PX : 268;
-    const maxWaitY = isDesktop ? 324 : 300;
-    const entryExtraY = isDesktop ? 190 : 110;
+    const waitGapPx = isDesktop ? WAIT_GAP_PX : 284;
+    const maxWaitY = isDesktop ? 324 : 326;
+    const entryExtraY = isDesktop ? 190 : 276;
     const { startP, endP } = getStackBounds(isDesktop);
 
     const lastVisible: boolean[] = Array.from({ length: total }, () => true);
@@ -216,8 +216,39 @@ export function BenefitStackingDeck({
               ? `translate3d(0, ${y.toFixed(2)}px, 0) scale(${scaleVal.toFixed(4)}) rotateX(${pitchVal.toFixed(2)}deg)`
               : `translate3d(0, ${y.toFixed(2)}px, 0) scale(${scaleVal.toFixed(4)})`;
             folioEl.style.opacity = '1';
+          } else if (!isDesktop) {
+            // Mobile continuous upward queue: full next card + peeking card below fill the lower viewport
+            const prevRiseMag = fluidMobileRise(rises[i - 1]);
+            const queueDepth = i - 1 - deckProgress; // 0 = waiting slot, 1 = peeking below waiting slot
+
+            if (rise > 0) {
+              const y = waitY + (stackY - waitY) * riseMag + tuckShiftY;
+              folioEl.style.transform = `translate3d(0, ${y.toFixed(2)}px, 0) scale(${combinedScale.toFixed(4)})`;
+              folioEl.style.opacity = '1';
+            } else if (queueDepth <= 1.65) {
+              // Follow directly beneath card i-1 with a constant gap as card i-1 rises onto the stack
+              const belowWaiting =
+                queueDepth <= 1
+                  ? (1 - prevRiseMag) * entryExtraY
+                  : entryExtraY + (queueDepth - 1) * entryExtraY;
+              const y = waitY + belowWaiting;
+              const fade = queueDepth <= 1 ? 1 : clamp01(1 - (queueDepth - 1) / 0.65);
+              isVisible = fade > 0.005;
+              isInteractive = fade > 0.45;
+              if (isVisible) {
+                const scaleVal = 0.96 + 0.04 * (1 - clamp01(queueDepth));
+                folioEl.style.transform = `translate3d(0, ${y.toFixed(2)}px, 0) scale(${scaleVal.toFixed(4)})`;
+                folioEl.style.opacity = fade.toFixed(3);
+              } else {
+                folioEl.style.opacity = '0';
+              }
+            } else {
+              isVisible = false;
+              isInteractive = false;
+              folioEl.style.opacity = '0';
+            }
           } else {
-            // Cards 03..07 smoothly enter the waiting slot as the preceding card rises onto the stack
+            // Desktop: Cards 03..07 smoothly enter the waiting slot as the preceding card rises onto the stack
             const appear = clamp01(deckProgress - (i - 2));
             const appearEased = easeOutCubic(appear);
             const entryStartY = waitY + entryExtraY;
@@ -232,15 +263,9 @@ export function BenefitStackingDeck({
 
             if (isVisible) {
               const scaleVal = rise > 0 ? combinedScale : 0.95 + 0.05 * appearEased;
-              const pitchVal = isDesktop
-                ? rise > 0
-                  ? combinedPitch
-                  : (1 - appearEased) * 6
-                : 0;
+              const pitchVal = rise > 0 ? combinedPitch : (1 - appearEased) * 6;
 
-              folioEl.style.transform = isDesktop
-                ? `translate3d(0, ${y.toFixed(2)}px, 0) scale(${scaleVal.toFixed(4)}) rotateX(${pitchVal.toFixed(2)}deg)`
-                : `translate3d(0, ${y.toFixed(2)}px, 0) scale(${scaleVal.toFixed(4)})`;
+              folioEl.style.transform = `translate3d(0, ${y.toFixed(2)}px, 0) scale(${scaleVal.toFixed(4)}) rotateX(${pitchVal.toFixed(2)}deg)`;
               folioEl.style.opacity = opacity.toFixed(3);
             } else {
               folioEl.style.opacity = '0';
@@ -413,7 +438,7 @@ export function BenefitStackingDeck({
           ref={pinRef}
           className={
             usePinnedStage
-              ? 'sticky top-0 flex flex-col justify-start pb-1 pt-[70px] sm:pt-28 lg:h-[max(100dvh,720px)] lg:justify-center lg:pb-10 lg:pt-24'
+              ? 'sticky top-0 z-10 flex flex-col justify-start pb-1 pt-[70px] sm:pt-28 lg:h-[max(100dvh,720px)] lg:justify-center lg:pb-10 lg:pt-24'
               : 'pb-2 pt-10 sm:pb-4 sm:pt-16'
           }
         >
@@ -546,7 +571,7 @@ export function BenefitStackingDeck({
                 style={usePinnedStage && isDesktop ? { perspective: '1400px' } : undefined}
                 className={
                   usePinnedStage
-                    ? 'relative h-[338px] w-full overflow-x-visible overflow-y-clip sm:h-[420px] lg:h-[564px]'
+                    ? 'relative h-[338px] w-full overflow-visible sm:h-[420px] lg:h-[564px] lg:overflow-x-visible lg:overflow-y-clip'
                     : 'relative space-y-3.5 sm:space-y-5'
                 }
               >
@@ -664,13 +689,6 @@ export function BenefitStackingDeck({
                     </article>
                   );
                 })}
-                {/* Soft bottom edge veil on phone/tablet so peeking next card dissolves cleanly */}
-                {usePinnedStage && !isDesktop && (
-                  <div
-                    aria-hidden="true"
-                    className="pointer-events-none absolute inset-x-0 bottom-0 z-30 h-6 bg-[linear-gradient(180deg,rgba(235,247,237,0)_0%,#EBF7ED_100%)]"
-                  />
-                )}
               </div>
             </div>
           </div>
