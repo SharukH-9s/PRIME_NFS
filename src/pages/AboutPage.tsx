@@ -1,12 +1,10 @@
 import { motion, useReducedMotion } from 'framer-motion';
-import { ArrowRight, Check } from 'lucide-react';
+import { Check } from 'lucide-react';
 import { useLang } from '../context/LangContext';
-import { useRouter } from '../context/RouterContext';
 import { StoriesPlaceholderSection } from '../components/sections/StoriesPlaceholderSection';
 
 export function AboutPage() {
   const { dict } = useLang();
-  const { navigate } = useRouter();
   const prefersReducedMotion = useReducedMotion();
 
   const page = dict.pages.about;
@@ -50,10 +48,10 @@ export function AboutPage() {
                 className="relative overflow-hidden rounded-[20px] border border-white/15 bg-[#0E2B14]"
               >
                 <img
-                  src="/assets/kv-banker.png"
+                  src="/assets/kv-banker.webp"
                   alt={dict.hero.kvAlt}
-                  width={1920}
-                  height={1080}
+                  width={1672}
+                  height={941}
                   loading="eager"
                   className="aspect-[16/10] w-full object-cover object-[56%_45%]"
                 />
@@ -193,25 +191,6 @@ export function AboutPage() {
 
       {/* Entrepreneur Stories Showcase (Honest Pre-Launch Placeholder Moved Cleanly Here) */}
       <StoriesPlaceholderSection />
-
-      {/* Pre-Footer CTA Strip (#1A4621) */}
-      <section className="border-t border-white/10 bg-[#1A4621] py-16 text-white sm:py-20">
-        <div className="mx-auto flex max-w-7xl flex-col items-start justify-between gap-6 px-4 sm:px-6 lg:flex-row lg:items-center lg:px-8">
-          <h2 className="font-display text-3xl font-bold tracking-tight sm:text-4xl">
-            <span className="text-white">{page.preFooterLine1}</span>{' '}
-            <span className="text-[#34B04A]">{page.preFooterLine2}</span>
-          </h2>
-
-          <button
-            type="button"
-            onClick={() => navigate('/', { hash: 'register' })}
-            className="inline-flex min-h-12 min-w-fit shrink-0 cursor-pointer items-center gap-2 rounded-full bg-[#34B04A] px-7 py-3 text-base font-bold text-[#231F20] transition-colors hover:bg-[#2C9E40]"
-          >
-            <span>{page.preFooterCta}</span>
-            <ArrowRight className="h-4 w-4" aria-hidden="true" />
-          </button>
-        </div>
-      </section>
     </div>
   );
 }

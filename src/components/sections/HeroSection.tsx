@@ -83,7 +83,7 @@ export function HeroSection() {
       }
 
       if (sashCrispRef.current) {
-        const crispIn = staticEnd ? 1 : 0.45 + 0.55 * glideT;
+        const crispIn = staticEnd ? 0.85 : 0.35 + 0.5 * glideT;
         sashCrispRef.current.style.opacity = crispIn.toFixed(3);
       }
 
@@ -161,9 +161,8 @@ export function HeroSection() {
     <section
       ref={sectionRef}
       id="hero"
-      className={`relative overflow-x-clip bg-[#092710] text-white ${
-        prefersReducedMotion ? '' : 'lg:h-[calc(100dvh+420px)]'
-      }`}
+      className={`relative overflow-x-clip bg-[#092710] text-white ${prefersReducedMotion ? '' : 'lg:h-[calc(100dvh+420px)]'
+        }`}
     >
       <div
         ref={pinRef}
@@ -207,16 +206,16 @@ export function HeroSection() {
                 className="h-full w-full origin-top"
               >
                 <div
-                  className="relative h-full w-full -skew-x-[17deg] border-x-[2px] border-[#34B04A]/85 sm:-skew-x-[21deg]"
+                  className="relative h-full w-full -skew-x-[17deg] border-x-[2px] border-[#34B04A]/80 sm:-skew-x-[21deg]"
                   style={{
                     backgroundImage:
-                      'radial-gradient(ellipse 85% 55% at 50% 44%, rgba(52,176,74,0.22) 0%, rgba(52,176,74,0) 74%), linear-gradient(175deg, rgba(11,41,18,0.92) 0%, rgba(18,54,25,0.88) 54%, rgba(16,107,55,0.78) 100%)',
+                      'radial-gradient(ellipse 85% 55% at 50% 44%, rgba(52,176,74,0.14) 0%, rgba(52,176,74,0) 74%), linear-gradient(175deg, rgba(9,39,16,0.62) 0%, rgba(14,43,20,0.56) 52%, rgba(16,107,55,0.46) 100%)',
                   }}
                 />
               </motion.div>
             </div>
 
-            {/* LAYER 2B: Desktop -21deg Architectural Emerald Helix (Full height behind shoulders, arms & sunlit handshake) */}
+            {/* LAYER 2B: Desktop -21deg Architectural Emerald Helix (Translucent emerald glass behind shoulders, arms & sunlit handshake) */}
             <div
               ref={sashRef}
               className="pointer-events-none absolute top-0 left-[41.2%] z-[4] hidden h-full w-[22.5%] -translate-x-1/2 lg:block"
@@ -229,15 +228,15 @@ export function HeroSection() {
                 className="h-full w-full origin-top"
               >
                 <div
-                  className="relative h-full w-full -skew-x-[21deg] border-x border-[#34B04A]/50"
+                  className="relative h-full w-full -skew-x-[21deg] border-x border-[#34B04A]/55"
                   style={{
                     backgroundImage:
-                      'radial-gradient(ellipse 85% 50% at 50% 42%, rgba(52,176,74,0.20) 0%, rgba(52,176,74,0) 72%), linear-gradient(175deg, rgba(9,39,16,0.90) 0%, rgba(14,43,20,0.88) 52%, rgba(16,107,55,0.78) 100%)',
+                      'radial-gradient(ellipse 85% 50% at 50% 42%, rgba(52,176,74,0.14) 0%, rgba(52,176,74,0) 72%), linear-gradient(175deg, rgba(9,39,16,0.56) 0%, rgba(14,43,20,0.50) 52%, rgba(16,107,55,0.42) 100%)',
                   }}
                 >
                   <div
                     ref={sashCrispRef}
-                    className="absolute inset-0 border-x-[2px] border-[#34B04A]/95 bg-[linear-gradient(175deg,rgba(14,43,20,0.86)_0%,rgba(26,70,33,0.82)_58%,rgba(16,107,55,0.72)_100%)] opacity-45"
+                    className="absolute inset-0 border-x-[2px] border-[#34B04A]/90 bg-[linear-gradient(175deg,rgba(14,43,20,0.24)_0%,rgba(26,70,33,0.20)_58%,rgba(16,107,55,0.16)_100%)] opacity-35"
                   />
                 </div>
               </motion.div>

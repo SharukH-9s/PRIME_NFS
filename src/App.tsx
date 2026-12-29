@@ -19,7 +19,7 @@ import { usePageRubberBand } from './utils/useRubberBand';
 
 function MicrositeShell() {
   const { dict } = useLang();
-  const { route, isJumpingHash } = useRouter();
+  const { route } = useRouter();
   const rubberBandRef = useRef<HTMLDivElement>(null);
 
   usePageRubberBand(rubberBandRef);
@@ -59,14 +59,7 @@ function MicrositeShell() {
       }}
     >
       <Header />
-      <div
-        ref={rubberBandRef}
-        className={
-          isJumpingHash
-            ? 'opacity-0'
-            : 'opacity-100 transition-opacity duration-200 ease-out'
-        }
-      >
+      <div ref={rubberBandRef}>
         <main id="main-content" className="bg-[#1A4621]">
           {route === '/' && (
             <>

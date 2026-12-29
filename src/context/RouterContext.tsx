@@ -3,6 +3,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -42,7 +43,6 @@ export function RouterProvider({ children }: { children: ReactNode }) {
   const [route, setRoute] = useState<RoutePath>(() =>
     typeof window === 'undefined' ? '/' : normalizeRoute(window.location.pathname),
   );
-  const [isJumpingHash, setIsJumpingHash] = useState(false);
 
   const pendingHashRef = useRef<string | null>(null);
   const pendingStageRef = useRef<BusinessStageValue | null>(null);
@@ -52,9 +52,6 @@ export function RouterProvider({ children }: { children: ReactNode }) {
       const nextRoute = normalizeRoute(window.location.pathname);
       const nextHash = window.location.hash.replace(/^#/, '') || null;
       pendingHashRef.current = nextHash;
-      if (nextHash) {
-        setIsJumpingHash(true);
-      }
       setRoute(nextRoute);
     };
 
@@ -62,8 +59,8 @@ export function RouterProvider({ children }: { children: ReactNode }) {
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
 
-  // After a route renders, immediately position on the target hash (no fly-through over pinned chapters)
-  useEffect(() => {
+  // Synchronously position on the target hash BEFORE first paint (zero black-screen flash, zero hero fly-through)
+  useLayoutEffect(() => {
     const hash = pendingHashRef.current;
     const stage = pendingStageRef.current;
     pendingHashRef.current = null;
@@ -76,35 +73,29 @@ export function RouterProvider({ children }: { children: ReactNode }) {
             detail: { stage },
           }),
         );
-      }, 60);
+      }, 30);
     }
 
     if (hash) {
-      let raf2 = 0;
-      let timerId = 0;
-      // Reset to top first so GSAP pins initialize cleanly from y=0 without stale subpage scrollY
-      scrollToTopImmediate();
+      const offset = hash === 'hero' ? 0 : -88;
+      // Jump synchronously before paint so the browser lands directly on the target section on frame 1
+      scrollToTarget(hash, offset, { immediate: true });
 
-      const raf1 = window.requestAnimationFrame(() => {
-        scrollToTarget(hash, hash === 'hero' ? 0 : -88, { immediate: true });
-        raf2 = window.requestAnimationFrame(() => {
-          // Verify once after newly mounted GSAP pins settle, then reveal directly on target
-          scrollToTarget(hash, hash === 'hero' ? 0 : -88, { immediate: true });
-          timerId = window.setTimeout(() => {
-            setIsJumpingHash(false);
-          }, 24);
-        });
+      // One lightweight post-mount settle pass in case GSAP pin spacers shift height
+      const rafId = window.requestAnimationFrame(() => {
+        const el = document.getElementById(hash);
+        if (!el) return;
+        const delta = Math.abs(el.getBoundingClientRect().top + offset);
+        if (delta > 4) {
+          scrollToTarget(hash, offset, { immediate: true });
+        }
       });
 
       return () => {
-        window.cancelAnimationFrame(raf1);
-        window.cancelAnimationFrame(raf2);
-        window.clearTimeout(timerId);
-        setIsJumpingHash(false);
+        window.cancelAnimationFrame(rafId);
       };
     }
 
-    setIsJumpingHash(false);
     scrollToTopImmediate();
     const rafId = window.requestAnimationFrame(() => {
       refreshScrollTriggers();
@@ -145,17 +136,14 @@ export function RouterProvider({ children }: { children: ReactNode }) {
 
       pendingHashRef.current = hash ?? null;
       pendingStageRef.current = preselectStage ?? null;
-      if (hash && hash !== 'hero') {
-        setIsJumpingHash(true);
-      }
       setRoute(to);
     },
     [route],
   );
 
   const value = useMemo<RouterContextValue>(
-    () => ({ route, isJumpingHash, navigate }),
-    [route, isJumpingHash, navigate],
+    () => ({ route, isJumpingHash: false, navigate }),
+    [route, navigate],
   );
 
   return <RouterContext.Provider value={value}>{children}</RouterContext.Provider>;

@@ -32,23 +32,30 @@ export function YesAssemblyBridgeSection() {
 
   const copy = dict.yesAssembly;
 
-  // Defer downloading the Three.js chunk until the user approaches this section
+  // Defer downloading & compiling Three.js WebGL until this section is genuinely near the viewport
+  // (tight 120px margin + short post-paint defer prevents main-thread freeze when jumping straight to #register)
   useEffect(() => {
     const el = sectionRef.current;
     if (!el || shouldLoad3D) return;
 
+    let deferTimer = 0;
     const io = new IntersectionObserver(
       (entries) => {
         if (entries[0]?.isIntersecting) {
-          setShouldLoad3D(true);
           io.disconnect();
+          deferTimer = window.setTimeout(() => {
+            setShouldLoad3D(true);
+          }, 120);
         }
       },
-      { rootMargin: '600px 0px' },
+      { rootMargin: '120px 0px' },
     );
 
     io.observe(el);
-    return () => io.disconnect();
+    return () => {
+      io.disconnect();
+      window.clearTimeout(deferTimer);
+    };
   }, [shouldLoad3D]);
 
   // Native-sticky runway ScrollTrigger: zero pin-handoff jump on mobile touch scroll.
