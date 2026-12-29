@@ -489,46 +489,7 @@ export function StoryJourneySection() {
           )}
 
           {/* Narrative Column (Top Pinned Header on Mobile/Tablet | Left Vertically Centered on Desktop) */}
-          <div className="relative z-20 mx-auto w-full max-w-7xl shrink-0 px-4 pt-[68px] pb-1 sm:px-6 sm:pt-28 lg:flex lg:h-full lg:flex-col lg:justify-center lg:px-8 lg:pt-20 lg:pb-8">
-            {/* Compact Clickable 1-2-3 Stage Pill Bar on Phone / Tablet */}
-            {!isDesktop && (
-              <div
-                role="tablist"
-                aria-label={dict.what.chapterBarLabel}
-                className="mb-3 flex items-center gap-1.5"
-              >
-                {stages.map((stage) => {
-                  const isCurrent = activeBeat === stage.index;
-                  const isCompleted = activeBeat > stage.index;
-                  return (
-                    <button
-                      key={stage.index}
-                      type="button"
-                      role="tab"
-                      aria-selected={isCurrent}
-                      onClick={() => jumpToStage(stage.index)}
-                      className={`flex min-h-8 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-full px-2.5 text-xs font-bold transition-colors duration-200 ${
-                        isCurrent
-                          ? 'bg-[#1A4621] text-white shadow-[0_4px_12px_-6px_rgba(14,43,20,0.45)]'
-                          : isCompleted
-                            ? 'bg-[#CCEBD2] text-[#1A4621]'
-                            : 'bg-white/85 text-[#4F4C4D] ring-1 ring-[#CCEBD2]'
-                      }`}
-                    >
-                      <span
-                        className={`tabular-nums ${
-                          isCurrent ? 'text-[#34B04A]' : 'text-[#106B37]'
-                        }`}
-                      >
-                        {stage.stepNum}
-                      </span>
-                      <span className="truncate">{stage.title}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-
+          <div className="relative z-20 mx-auto w-full max-w-7xl shrink-0 px-4 pt-[76px] pb-1 sm:px-6 sm:pt-28 lg:flex lg:h-full lg:flex-col lg:justify-center lg:px-8 lg:pt-20 lg:pb-8">
             <div className="min-h-[144px] sm:min-h-[158px] lg:min-h-0 lg:max-w-[440px]">
               <AnimatePresence mode="wait" initial={false}>
                 {activeBeat === 3 ? (
