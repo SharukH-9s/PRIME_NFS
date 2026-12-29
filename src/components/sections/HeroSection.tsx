@@ -23,7 +23,7 @@ export function HeroSection() {
 
   const sectionRef = useRef<HTMLElement>(null);
   const pinRef = useRef<HTMLDivElement>(null);
-  const photoRef = useRef<HTMLImageElement>(null);
+  const stageScaleRef = useRef<HTMLDivElement>(null);
   const veilRef = useRef<HTMLDivElement>(null);
   const sashRef = useRef<HTMLDivElement>(null);
   const sashCrispRef = useRef<HTMLDivElement>(null);
@@ -31,64 +31,73 @@ export function HeroSection() {
   const heroProgressRef = useRef<HTMLDivElement>(null);
 
   const progressRef = useRef<number>(0);
+  const lastAppliedRef = useRef<number>(-1);
 
-  // 1:1 GPU-composited scroll choreography synced directly with Lenis
+  // 1:1 GPU-composited scroll choreography synced directly with Lenis (zero CSS filter/mask re-rasterization)
   useEffect(() => {
     const sectionEl = sectionRef.current;
     const pinEl = pinRef.current;
     if (!sectionEl || !pinEl) return;
 
-    const applyVisualState = (rawProgress: number, isDesktop: boolean, staticEnd = false) => {
+    const applyVisualState = (
+      rawProgress: number,
+      isDesktop: boolean,
+      staticEnd = false,
+      force = false,
+    ) => {
       const clamped = Math.max(0, Math.min(1, rawProgress));
+      if (!force && !staticEnd && Math.abs(clamped - lastAppliedRef.current) < 0.0005) {
+        return;
+      }
+      lastAppliedRef.current = clamped;
       progressRef.current = clamped;
 
       const easeOut = (v: number) => 1 - Math.pow(1 - v, 3);
       const revealT = easeOut(Math.min(1, clamped / 0.72));
       const glideT = easeOut(Math.min(1, clamped / 0.58));
 
-      // Subtle atmospheric mood veil at scroll=0 -> clears cleanly to pure sunlit photography
+      // Subtle atmospheric mood veil on the background layer -> clears cleanly to pure sunlit photography
       if (veilRef.current) {
-        const startOpacity = isDesktop ? 0.18 : 0.26;
-        const endOpacity = isDesktop ? 0 : 0.08;
+        const startOpacity = isDesktop ? 0.14 : 0.16;
+        const endOpacity = isDesktop ? 0 : 0.04;
         const veilOpacity = startOpacity - (startOpacity - endOpacity) * revealT;
         veilRef.current.style.opacity = veilOpacity.toFixed(3);
       }
 
-      // Refined full-bleed cinematic dolly settle (natural framing — banker left, sunlit handshake center, entrepreneur right)
-      if (photoRef.current) {
-        const startScale = isDesktop ? 1.07 : 1.0;
-        const endScale = isDesktop ? 1.02 : 1.0;
-        const scale = startScale - (startScale - endScale) * revealT;
-        photoRef.current.style.transform = `scale(${scale.toFixed(4)})`;
+      // Single unified GPU dolly across Background KV + Middle Helix + Foreground Cutout (zero drift, 1 compositor layer)
+      if (stageScaleRef.current) {
+        const startScale = isDesktop ? 1.055 : 1.0;
+        const endScale = isDesktop ? 1.012 : 1.0;
+        const scale = staticEnd ? endScale : startScale - (startScale - endScale) * revealT;
+        stageScaleRef.current.style.transform = `scale3d(${scale.toFixed(4)}, ${scale.toFixed(4)}, 1)`;
       }
 
-      // Architectural -21deg Prime Bank emerald sash (intentional & framed from frame 1; tightens crisply on scroll)
+      // Architectural -21deg Prime Bank emerald Helix behind the subjects (tightens crisply on scroll)
       if (sashRef.current) {
         if (staticEnd) {
-          sashRef.current.style.transform = 'translate3d(0, 0, 0) scaleX(1) scaleY(1)';
+          sashRef.current.style.transform = 'scale3d(1, 1, 1)';
         } else if (isDesktop) {
-          const beamScaleX = 1.09 - 0.09 * glideT;
-          const beamScaleY = 1.03 - 0.03 * glideT;
-          sashRef.current.style.transform = `translate3d(0, 0, 0) scaleX(${beamScaleX.toFixed(4)}) scaleY(${beamScaleY.toFixed(4)})`;
+          const beamScaleX = 1.06 - 0.06 * glideT;
+          sashRef.current.style.transform = `scale3d(${beamScaleX.toFixed(4)}, 1, 1)`;
         }
       }
 
       if (sashCrispRef.current) {
-        const crispIn = staticEnd ? 1 : 0.35 + 0.65 * glideT;
+        const crispIn = staticEnd ? 1 : 0.45 + 0.55 * glideT;
         sashCrispRef.current.style.opacity = crispIn.toFixed(3);
       }
 
-      // Official 3-row client mnemonic glides gently into locked centroid of the -21deg sash
+      // Official 3-row client mnemonic glides gently into locked centroid of the upper -21deg Helix corridor
       if (mnemonicStageRef.current) {
         if (staticEnd) {
-          mnemonicStageRef.current.style.transform = 'translate3d(0, 0, 0) scale(1)';
+          mnemonicStageRef.current.style.transform = 'translate3d(0, 0, 0) scale3d(1, 1, 1)';
         } else if (isDesktop) {
-          const offsetY = (1 - glideT) * 1.4;
-          const scale = 1.08 - 0.08 * glideT;
-          mnemonicStageRef.current.style.transform = `translate3d(0, ${offsetY.toFixed(2)}vh, 0) scale(${scale.toFixed(4)})`;
+          const offsetY = (1 - glideT) * 1.2;
+          const mScale = 1.05 - 0.05 * glideT;
+          mnemonicStageRef.current.style.transform = `translate3d(0, ${offsetY.toFixed(2)}vh, 0) scale3d(${mScale.toFixed(4)}, ${mScale.toFixed(4)}, 1)`;
         } else {
-          const scale = 1.04 - 0.04 * revealT;
-          mnemonicStageRef.current.style.transform = `scale(${scale.toFixed(4)})`;
+          const mScale = 1.03 - 0.03 * revealT;
+          mnemonicStageRef.current.style.transform = `scale3d(${mScale.toFixed(4)}, ${mScale.toFixed(4)}, 1)`;
         }
       }
 
@@ -103,40 +112,31 @@ export function HeroSection() {
     };
 
     if (prefersReducedMotion) {
-      applyVisualState(1, window.innerWidth >= 1024, true);
+      applyVisualState(1, window.innerWidth >= 1024, true, true);
       return;
     }
 
     const mm = gsap.matchMedia();
 
     mm.add('(min-width: 1024px)', () => {
-      applyVisualState(progressRef.current, true);
-
-      const scrubProxy = { p: progressRef.current };
-      const scrubTween = gsap.to(scrubProxy, {
-        p: 1,
-        ease: 'none',
-        paused: true,
-        onUpdate: () => applyVisualState(scrubProxy.p, true),
-      });
+      applyVisualState(progressRef.current, true, false, true);
 
       const st = ScrollTrigger.create({
         trigger: sectionEl,
         start: 'top top',
         end: 'bottom bottom',
-        scrub: 0.16,
-        animation: scrubTween,
+        scrub: true,
         refreshPriority: 2,
+        onUpdate: (self) => applyVisualState(self.progress, true),
       });
 
       return () => {
         st.kill();
-        scrubTween.kill();
       };
     });
 
     mm.add('(max-width: 1023px)', () => {
-      applyVisualState(progressRef.current, false);
+      applyVisualState(progressRef.current, false, false, true);
       ScrollTrigger.create({
         trigger: sectionEl,
         start: 'top top',
@@ -169,133 +169,165 @@ export function HeroSection() {
         ref={pinRef}
         className="relative flex min-h-[86svh] flex-col justify-between overflow-hidden bg-[#092710] pt-[6.75rem] sm:min-h-[92svh] sm:pt-32 lg:sticky lg:top-0 lg:h-[100dvh] lg:min-h-0 lg:max-h-[100dvh] lg:justify-end lg:pt-20"
       >
-        {/* Full-Bleed Sunlit Photography (Unhurried darkroom bloom + slow cinema dolly behind the title sequence) */}
+        {/* 3-Layer Cinematic Depth Sandwich (Single GPU-composited stage: zero drop-shadow/mask-image per-frame rasterization) */}
         <motion.div
-          initial={runEntryPop ? { scale: 1.12 } : false}
+          initial={runEntryPop ? { scale: 1.07 } : false}
           animate={{ scale: 1 }}
-          transition={{ duration: 2.45, delay: 0.15, ease: [0.16, 1, 0.3, 1] }}
-          className="pointer-events-none absolute inset-0 overflow-hidden will-change-transform"
+          transition={{ duration: 1.9, delay: 0.1, ease: [0.16, 1, 0.3, 1] }}
+          className="pointer-events-none absolute inset-0 overflow-hidden contain-strict will-change-transform"
           aria-hidden="true"
         >
-          <img
-            ref={photoRef}
-            src="/assets/kv-banker.png"
-            alt=""
-            width={1920}
-            height={1080}
-            fetchPriority="high"
-            decoding="async"
-            className="h-[68%] w-full object-cover object-[51%_12%] [mask-image:linear-gradient(180deg,#000_0%,#000_74%,transparent_100%)] will-change-transform lg:h-full lg:object-[50%_26%] lg:[mask-image:none]"
-          />
+          <div ref={stageScaleRef} className="absolute inset-0 will-change-transform">
+            {/* LAYER 1: Full-Bleed Sunlit Photography (Optimized 158KB WebP) */}
+            <img
+              src="/assets/kv-banker.webp"
+              alt=""
+              width={1672}
+              height={941}
+              fetchPriority="high"
+              decoding="async"
+              className="absolute inset-x-0 top-0 h-[62%] w-full object-cover object-[45%_16%] sm:h-[68%] sm:object-[48%_18%] lg:h-full lg:object-[50%_26%]"
+            />
 
-          {/* Subtle Scroll-Scrubbed Atmospheric Tint (Keeps skin tones & daylight natural from frame 1) */}
-          <div
-            ref={veilRef}
-            className="absolute -inset-1 bg-[#092710] will-change-[opacity]"
-          />
+            {/* Subtle Scroll-Scrubbed Atmospheric Tint (Applied behind subjects so skin tones & handshake stay sunlit) */}
+            <div
+              ref={veilRef}
+              className="absolute -inset-1 z-[1] bg-[#092710]"
+            />
 
-          {/* Opening Cinema Curtain: Holds photo in deep Prime emerald for the first beat, then blooms open smoothly */}
+            {/* LAYER 2A: Mobile & Tablet -21deg Architectural Emerald Helix (Physically BEHIND the Banker, Entrepreneur & Handshake) */}
+            <div
+              className="pointer-events-none absolute top-0 left-[41%] z-[4] h-[66%] w-[38%] max-w-[168px] -translate-x-1/2 sm:left-[41.5%] sm:h-[72%] sm:w-[27%] sm:max-w-[236px] lg:hidden"
+              aria-hidden="true"
+            >
+              <motion.div
+                initial={runEntryPop ? { opacity: 0.78, y: -12 } : false}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.95, ease: [0.16, 1, 0.3, 1] }}
+                className="h-full w-full origin-top"
+              >
+                <div
+                  className="relative h-full w-full -skew-x-[17deg] border-x-[2px] border-[#34B04A]/85 sm:-skew-x-[21deg]"
+                  style={{
+                    backgroundImage:
+                      'radial-gradient(ellipse 85% 55% at 50% 44%, rgba(52,176,74,0.22) 0%, rgba(52,176,74,0) 74%), linear-gradient(175deg, rgba(11,41,18,0.92) 0%, rgba(18,54,25,0.88) 54%, rgba(16,107,55,0.78) 100%)',
+                  }}
+                />
+              </motion.div>
+            </div>
+
+            {/* LAYER 2B: Desktop -21deg Architectural Emerald Helix (Full height behind shoulders, arms & sunlit handshake) */}
+            <div
+              ref={sashRef}
+              className="pointer-events-none absolute top-0 left-[41.2%] z-[4] hidden h-full w-[22.5%] -translate-x-1/2 lg:block"
+              aria-hidden="true"
+            >
+              <motion.div
+                initial={runEntryPop ? { opacity: 0.78, y: -12 } : false}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.95, ease: [0.16, 1, 0.3, 1] }}
+                className="h-full w-full origin-top"
+              >
+                <div
+                  className="relative h-full w-full -skew-x-[21deg] border-x border-[#34B04A]/50"
+                  style={{
+                    backgroundImage:
+                      'radial-gradient(ellipse 85% 50% at 50% 42%, rgba(52,176,74,0.20) 0%, rgba(52,176,74,0) 72%), linear-gradient(175deg, rgba(9,39,16,0.90) 0%, rgba(14,43,20,0.88) 52%, rgba(16,107,55,0.78) 100%)',
+                  }}
+                >
+                  <div
+                    ref={sashCrispRef}
+                    className="absolute inset-0 border-x-[2px] border-[#34B04A]/95 bg-[linear-gradient(175deg,rgba(14,43,20,0.86)_0%,rgba(26,70,33,0.82)_58%,rgba(16,107,55,0.72)_100%)] opacity-45"
+                  />
+                </div>
+              </motion.div>
+            </div>
+
+            {/* Subtle Geometric Corner Outline Echoing Prime Yes mnemonic Dynamic_2.mp4 (Placed behind subjects for true room depth) */}
+            <svg
+              viewBox="0 0 400 400"
+              fill="none"
+              className="pointer-events-none absolute right-[-3%] bottom-[8%] z-[3] hidden h-[52%] w-auto opacity-[0.16] lg:block"
+              aria-hidden="true"
+            >
+              <path
+                d="M390 360H120C95 360 80 332 92 310L248 25"
+                stroke="#34B04A"
+                strokeWidth="2.5"
+                strokeLinecap="round"
+              />
+              <path
+                d="M390 326H168C152 326 142 308 150 294L276 64"
+                stroke="#34B04A"
+                strokeWidth="2"
+                strokeLinecap="round"
+              />
+            </svg>
+
+            {/* LAYER 3: Pixel-Locked Foreground Cutout (Pure texture composite — zero filter blur cost!) */}
+            <img
+              src="/assets/kv-banker-fg.webp"
+              alt=""
+              width={1672}
+              height={941}
+              fetchPriority="high"
+              decoding="async"
+              className="absolute inset-x-0 top-0 z-[8] h-[62%] w-full object-cover object-[45%_16%] sm:h-[68%] sm:object-[48%_18%] lg:h-full lg:object-[50%_26%]"
+            />
+          </div>
+
+          {/* Opening Cinema Curtain: Holds full scene in deep Prime emerald for the first beat, then blooms open smoothly */}
           {runEntryPop && (
             <motion.div
               initial={{ opacity: 0.94 }}
               animate={{ opacity: 0 }}
-              transition={{ duration: 1.55, delay: 0.22, ease: [0.22, 1, 0.36, 1] }}
-              className="pointer-events-none absolute -inset-1 bg-[#092710] will-change-[opacity]"
+              transition={{ duration: 1.35, delay: 0.18, ease: [0.22, 1, 0.36, 1] }}
+              className="pointer-events-none absolute -inset-1 z-[9] bg-[#092710]"
             />
           )}
 
           {/* Sculpted Top Canopy Scrim for Floating Header Separation */}
           <div
-            className="absolute inset-x-0 top-0 h-[28%]"
+            className="absolute inset-x-0 top-0 z-[9] h-[25%]"
             style={{
               background:
-                'linear-gradient(180deg, rgba(9,39,16,0.58) 0%, rgba(9,39,16,0.22) 48%, rgba(9,39,16,0) 100%)',
+                'linear-gradient(180deg, rgba(9,39,16,0.56) 0%, rgba(9,39,16,0.20) 48%, rgba(9,39,16,0) 100%)',
             }}
           />
 
           {/* Gentle Cinema Side Vignette (Frames without swallowing either subject) */}
           <div
-            className="absolute -inset-1"
+            className="absolute -inset-1 z-[9]"
             style={{
               background:
-                'linear-gradient(90deg, rgba(9,39,16,0.38) 0%, rgba(9,39,16,0) 13%, rgba(9,39,16,0) 87%, rgba(9,39,16,0.34) 100%)',
+                'linear-gradient(90deg, rgba(9,39,16,0.36) 0%, rgba(9,39,16,0) 13%, rgba(9,39,16,0) 87%, rgba(9,39,16,0.32) 100%)',
             }}
           />
-
-          {/* Subtle Geometric Corner Outline Echoing Prime Yes mnemonic Dynamic_2.mp4 */}
-          <svg
-            viewBox="0 0 400 400"
-            fill="none"
-            className="pointer-events-none absolute right-[-3%] bottom-[8%] hidden h-[52%] w-auto opacity-[0.16] lg:block"
-            aria-hidden="true"
-          >
-            <path
-              d="M390 360H120C95 360 80 332 92 310L248 25"
-              stroke="#34B04A"
-              strokeWidth="2.5"
-              strokeLinecap="round"
-            />
-            <path
-              d="M390 326H168C152 326 142 308 150 294L276 64"
-              stroke="#34B04A"
-              strokeWidth="2"
-              strokeLinecap="round"
-            />
-          </svg>
         </motion.div>
 
-        {/* Untransformed Editorial Bottom Floor Scrim (Overshoots -bottom-2 outside scaled photo layer -> zero DPI seam) */}
+        {/* Untransformed Editorial Bottom Floor Scrim — Mobile/Tablet seamless solid cover below photo seam (zero mask-image cost) */}
         <div
-          className="pointer-events-none absolute -inset-x-1 -bottom-2 z-[5] h-[66%] lg:h-[56%]"
+          className="pointer-events-none absolute -inset-x-1 -bottom-2 z-[11] h-[54%] sm:h-[50%] lg:hidden"
           style={{
             background:
-              'linear-gradient(180deg, rgba(9,39,16,0) 0%, rgba(9,39,16,0.46) 30%, rgba(9,39,16,0.9) 62%, #092710 82%, #092710 100%)',
+              'linear-gradient(180deg, rgba(9,39,16,0) 0%, rgba(9,39,16,0.48) 14%, rgba(9,39,16,0.92) 25%, #092710 31%, #092710 100%)',
           }}
           aria-hidden="true"
         />
 
-        {/* Official Client 3-Row Bangla Mnemonic Housed in an Architectural -21deg Emerald Ribbon */}
-        <div className="pointer-events-none relative flex min-h-[180px] flex-1 items-center justify-center py-2 sm:min-h-[220px] lg:static lg:min-h-0 lg:flex-none lg:p-0">
-          {/* Mobile Localized Radial Backdrop so Official Mnemonic Pops Cleanly over Sunlit Photo */}
-          <div
-            className="pointer-events-none absolute inset-x-6 inset-y-0 rounded-full lg:hidden"
-            style={{
-              background:
-                'radial-gradient(ellipse 68% 62% at 50% 50%, rgba(9,39,16,0.74) 0%, rgba(9,39,16,0.34) 54%, rgba(9,39,16,0) 80%)',
-            }}
-            aria-hidden="true"
-          />
+        {/* Untransformed Editorial Bottom Floor Scrim — Desktop low curve keeps sunlit handshake bright & unobstructed */}
+        <div
+          className="pointer-events-none absolute -inset-x-1 -bottom-2 z-[11] hidden h-[46%] lg:block"
+          style={{
+            background:
+              'linear-gradient(180deg, rgba(9,39,16,0) 0%, rgba(9,39,16,0.34) 30%, rgba(9,39,16,0.88) 62%, #092710 82%, #092710 100%)',
+          }}
+          aria-hidden="true"
+        />
 
-          {/* Desktop -21deg Architectural Emerald Ribbon (Anchored cleanly to viewport top in the open sunlit gap) */}
-          <div
-            ref={sashRef}
-            className="pointer-events-none absolute top-0 left-[40.8%] hidden h-[68%] w-[21.5%] -translate-x-1/2 will-change-transform lg:block"
-            aria-hidden="true"
-          >
-            <motion.div
-              initial={runEntryPop ? { opacity: 0.72, scale: 1.04, y: -16 } : false}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              transition={{ duration: 1.15, ease: [0.16, 1, 0.3, 1] }}
-              className="h-full w-full origin-top will-change-[transform,opacity]"
-            >
-              <div className="relative h-full w-full -skew-x-[21deg] [mask-image:linear-gradient(180deg,#000_0%,#000_74%,transparent_98%)]">
-                <div className="absolute inset-0 border-x border-[#34B04A]/45 bg-[linear-gradient(175deg,rgba(9,39,16,0.92)_0%,rgba(14,43,20,0.92)_54%,rgba(22,62,30,0.8)_100%)]" />
-                <div
-                  className="absolute inset-0"
-                  style={{
-                    background:
-                      'radial-gradient(ellipse 85% 55% at 50% 52%, rgba(52,176,74,0.16) 0%, rgba(52,176,74,0) 72%)',
-                  }}
-                />
-                <div
-                  ref={sashCrispRef}
-                  className="absolute inset-0 border-x-[2px] border-[#34B04A]/95 bg-[linear-gradient(175deg,rgba(14,43,20,0.88)_0%,rgba(26,70,33,0.84)_58%,rgba(16,107,55,0.72)_100%)] opacity-35 will-change-[opacity]"
-                />
-              </div>
-            </motion.div>
-          </div>
-
-          <div className="pointer-events-none relative z-10 flex items-center justify-center lg:absolute lg:top-[38.5%] lg:left-[40.2%] lg:-translate-x-1/2 lg:-translate-y-1/2">
+        {/* Official Client 3-Row Bangla Mnemonic Anchored Cleanly in the Upper Helix Corridor (Strictly Above the Handshake on Mobile, Tablet & Desktop) */}
+        <div className="pointer-events-none relative z-[12] min-h-[255px] flex-1 sm:min-h-[340px] lg:static lg:z-auto lg:min-h-0 lg:flex-none">
+          <div className="pointer-events-none absolute top-[6%] left-[47.5%] z-[12] flex -translate-x-1/2 items-center justify-center sm:top-[6.5%] sm:left-[47%] lg:top-[34%] lg:left-[44.2%] lg:-translate-y-1/2">
             <div ref={mnemonicStageRef} className="will-change-transform">
               <HeroMnemonicVideo
                 reducedMotion={Boolean(prefersReducedMotion)}
@@ -309,10 +341,10 @@ export function HeroSection() {
         <div className="relative z-20 mx-auto w-full max-w-7xl px-4 pt-1 pb-6 sm:px-6 sm:pt-3 sm:pb-10 lg:px-8 lg:pt-0 lg:pb-9">
           <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-end lg:gap-8">
             <motion.div
-              initial={runEntryPop ? { opacity: 0, y: 28, filter: 'blur(4px)' } : false}
-              animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
-              transition={{ duration: 0.95, delay: 1.12, ease: [0.16, 1, 0.3, 1] }}
-              className="max-w-[36rem] will-change-[transform,opacity,filter]"
+              initial={runEntryPop ? { opacity: 0, y: 24 } : false}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.85, delay: 1.05, ease: [0.16, 1, 0.3, 1] }}
+              className="max-w-[36rem]"
             >
               <h1 className="font-display text-balance text-[clamp(1.65rem,2.85vw,2.65rem)] font-bold leading-[1.22] tracking-tight text-white">
                 {headlineParts.length === 2 ? (

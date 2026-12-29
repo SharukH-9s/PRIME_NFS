@@ -18,18 +18,17 @@ export interface HeroMnemonicVideoProps {
 const ENTRY_ROWS = [
   {
     id: 'row-1',
-    // Row 1 ("উদ্যোগকে"): Slow -21deg diagonal slash-in from upper-left with soft focus pull
+    // Row 1 ("উদ্যোগকে"): Slow -21deg diagonal slash-in from upper-left (pure GPU transform + clipPath, zero blur filter)
     bandClip: 'inset(0% 0% 64.4% 0%)',
     origin: '50% 20%',
     delay: 0.42,
     duration: 0.96,
-    outerInitial: { x: -34, y: -10, scale: 0.93, opacity: 0, filter: 'blur(6px)' },
+    outerInitial: { x: -34, y: -10, scale: 0.93, opacity: 0 },
     outerAnimate: {
       x: 0,
       y: 0,
       scale: 1,
       opacity: 1,
-      filter: 'blur(0px)',
     },
     outerTransition: {
       duration: 0.96,
@@ -51,20 +50,18 @@ const ENTRY_ROWS = [
     origin: '50% 50%',
     delay: 1.08,
     duration: 0.94,
-    outerInitial: { x: 0, y: 14, scale: 0.78, opacity: 0, filter: 'blur(8px)' },
+    outerInitial: { x: 0, y: 14, scale: 0.78, opacity: 0 },
     outerAnimate: {
       x: 0,
       y: 0,
       scale: 1,
       opacity: 1,
-      filter: 'blur(0px)',
     },
     outerTransition: {
       x: { duration: 0.85, delay: 1.08, ease: [0.16, 1, 0.3, 1] as const },
       y: { type: 'spring' as const, stiffness: 155, damping: 16, mass: 0.95, delay: 1.08 },
       scale: { type: 'spring' as const, stiffness: 165, damping: 15, mass: 0.95, delay: 1.08 },
       opacity: { duration: 0.55, delay: 1.08, ease: [0.16, 1, 0.3, 1] as const },
-      filter: { duration: 0.75, delay: 1.08, ease: [0.16, 1, 0.3, 1] as const },
     },
     wipeInitial: 'polygon(48% 0%, 54% 0%, 42% 100%, 36% 100%)',
     wipeAnimate: 'polygon(-14% 0%, 114% 0%, 102% 100%, -26% 100%)',
@@ -81,20 +78,18 @@ const ENTRY_ROWS = [
     origin: '50% 82%',
     delay: 1.72,
     duration: 0.88,
-    outerInitial: { x: 16, y: 26, scale: 0.91, opacity: 0, filter: 'blur(5px)' },
+    outerInitial: { x: 16, y: 26, scale: 0.91, opacity: 0 },
     outerAnimate: {
       x: 0,
       y: 0,
       scale: 1,
       opacity: 1,
-      filter: 'blur(0px)',
     },
     outerTransition: {
       x: { duration: 0.88, delay: 1.72, ease: [0.16, 1, 0.3, 1] as const },
       y: { type: 'spring' as const, stiffness: 150, damping: 18, mass: 0.95, delay: 1.72 },
       scale: { type: 'spring' as const, stiffness: 165, damping: 18, mass: 0.9, delay: 1.72 },
       opacity: { duration: 0.55, delay: 1.72, ease: [0.16, 1, 0.3, 1] as const },
-      filter: { duration: 0.7, delay: 1.72, ease: [0.16, 1, 0.3, 1] as const },
     },
     wipeInitial: 'polygon(-14% 100%, 114% 100%, 102% 100%, -26% 100%)',
     wipeAnimate: 'polygon(-14% 0%, 114% 0%, 102% 100%, -26% 100%)',
@@ -242,7 +237,7 @@ export function HeroMnemonicVideo({
   };
 
   const sizeClass =
-    'block h-auto w-[clamp(225px,56vw,290px)] object-contain lg:w-[clamp(260px,24vw,355px)]';
+    'block h-auto w-[clamp(152px,40vw,196px)] object-contain sm:w-[clamp(210px,30vw,260px)] lg:w-[clamp(260px,24vw,355px)]';
 
   if (reducedMotion) {
     return (
@@ -313,7 +308,7 @@ export function HeroMnemonicVideo({
               animate={row.outerAnimate}
               transition={row.outerTransition}
               style={{ transformOrigin: row.origin }}
-              className="absolute inset-0 will-change-[transform,opacity,filter]"
+              className="absolute inset-0 will-change-[transform,opacity]"
             >
               <div
                 className="h-full w-full"
