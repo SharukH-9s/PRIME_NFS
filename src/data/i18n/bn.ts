@@ -23,12 +23,12 @@ export const bn: Dictionary = {
       { id: 'benefits', label: 'সুবিধা', route: '/', hash: 'benefits' },
       { id: 'eligibility', label: 'যোগ্যতা', route: '/', hash: 'eligibility' },
       { id: 'nfs', label: 'NFS ও পার্টনার', route: '/nfs' },
-      { id: 'about', label: 'আমাদের সম্পর্কে', route: '/about' },
+      { id: 'about', label: 'পরিচিতি', route: '/about' },
       { id: 'contact', label: 'যোগাযোগ', route: '/contact' },
     ],
     subpageLinks: [
       { route: '/nfs', label: 'NFS ও পার্টনার', summary: 'ট্রেড লাইসেন্স, ট্যাক্স ও প্রতিদিনের হিসাবরক্ষণ সহায়তা' },
-      { route: '/about', label: 'আমাদের সম্পর্কে', summary: 'Prime YES-এর লক্ষ্য, পূর্ণাঙ্গ সুবিধা ও উদ্যোক্তাদের গল্প' },
+      { route: '/about', label: 'পরিচিতি', summary: 'Prime YES-এর লক্ষ্য, পূর্ণাঙ্গ সুবিধা ও উদ্যোক্তাদের গল্প' },
       { route: '/contact', label: 'যোগাযোগ', summary: '২৪/৭ হেল্পলাইন 16218, চার্জ ও শর্তাবলি' },
     ],
     cta: 'রেজিস্টার করুন',
@@ -462,7 +462,7 @@ export const bn: Dictionary = {
       preFooterCta: 'এখনই আবেদন করুন',
     },
     about: {
-      metaTitle: 'আমাদের সম্পর্কে — Prime YES | প্রাইম ব্যাংক',
+      metaTitle: 'পরিচিতি — Prime YES | প্রাইম ব্যাংক',
       h1Line1: 'নতুন উদ্যোক্তাদের জন্য,',
       h1Line2: 'পাশে প্রাইম ব্যাংক।',
       subtitle:

@@ -67,7 +67,12 @@ export function Footer() {
       <div className="bg-[#231F20] py-5 text-[#EBF7ED] sm:py-6">
         <div className="mx-auto grid max-w-7xl grid-cols-1 items-center gap-5 px-4 sm:px-6 lg:grid-cols-[1fr_auto_1fr] lg:gap-6 lg:px-8">
           <div className="flex justify-center lg:justify-start">
-            <div className="inline-flex items-center gap-2 rounded-lg bg-white px-3 py-1.5">
+            <button
+              type="button"
+              onClick={() => navigate('/', { hash: 'hero' })}
+              aria-label={`${dict.footer.bankLogoAlt} — ${dict.footer.yesLogoAlt} (${dict.nav.homeLabel})`}
+              className="inline-flex cursor-pointer items-center gap-2 rounded-lg bg-white px-3 py-1.5 transition-opacity duration-200 hover:opacity-85 active:scale-[0.98]"
+            >
               <img
                 src={bankLogoSrc}
                 alt={dict.footer.bankLogoAlt}
@@ -83,7 +88,7 @@ export function Footer() {
                 height={796}
                 className="h-[17px] w-auto object-contain"
               />
-            </div>
+            </button>
           </div>
 
           <div className="flex flex-col items-center gap-1.5 text-center">
