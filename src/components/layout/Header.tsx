@@ -447,7 +447,7 @@ export function Header() {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -6 }}
             transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
-            className="fixed inset-0 z-50 flex flex-col justify-between overflow-y-auto overscroll-contain px-5 py-5 text-white will-change-[transform,opacity] sm:px-12 sm:py-10"
+            className="fixed inset-0 z-50 flex flex-col justify-between overflow-y-auto overscroll-contain px-4 py-3.5 text-white will-change-[transform,opacity] sm:px-12 sm:py-10"
             style={{
               background:
                 'radial-gradient(ellipse 85% 70% at 88% 12%, #1A4621 0%, #0E2B14 48%, #092710 100%)',
@@ -457,26 +457,26 @@ export function Header() {
             aria-label={dict.nav.menuTitle}
           >
             {/* Top Bar */}
-            <div className="mx-auto flex w-full max-w-5xl items-center justify-between border-b border-white/15 pb-4">
+            <div className="mx-auto flex w-full max-w-5xl items-center justify-between border-b border-white/15 pb-2.5 sm:pb-4">
               <button
                 type="button"
                 onClick={() => handleRouteNav('/', 'hero')}
-                className="inline-flex cursor-pointer items-center gap-2.5 rounded-full bg-white px-4 py-1.5"
+                className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-white px-3 py-1 sm:gap-2.5 sm:px-4 sm:py-1.5"
               >
                 <img
                   src={bankLogoSrc}
                   alt={dict.nav.bankLogoAlt}
                   width={1057}
                   height={155}
-                  className="h-[17px] w-auto object-contain"
+                  className="h-[14px] w-auto object-contain sm:h-[17px]"
                 />
-                <span className="h-4 w-px bg-[#CCEBD2]" aria-hidden="true" />
+                <span className="h-3.5 w-px bg-[#CCEBD2] sm:h-4" aria-hidden="true" />
                 <img
                   src="/assets/prime-yes-logo.png"
                   alt={dict.nav.yesLogoAlt}
                   width={1672}
                   height={796}
-                  className="h-[22px] w-auto object-contain"
+                  className="h-[18px] w-auto object-contain sm:h-[22px]"
                 />
               </button>
 
@@ -485,19 +485,19 @@ export function Header() {
                 type="button"
                 onClick={() => setMenuOpen(false)}
                 aria-label={dict.nav.menuCloseLabel}
-                className="inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border border-white/25 bg-white/10 text-white transition-colors hover:bg-white/20"
+                className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-white/25 bg-white/10 text-white transition-colors hover:bg-white/20 sm:h-11 sm:w-11"
               >
-                <X className="h-5 w-5" />
+                <X className="h-4 w-4 sm:h-5 sm:w-5" />
               </button>
             </div>
 
             {/* Chapter Navigation Rows + Dedicated Subpages Row */}
-            <div className="mx-auto my-5 w-full max-w-5xl">
-              <div className="mb-3">
-                <p className="text-sm font-semibold text-[#CCEBD2]">
+            <div className="mx-auto my-2.5 w-full max-w-5xl sm:my-5">
+              <div className="mb-1.5 sm:mb-3">
+                <p className="text-xs font-semibold text-[#CCEBD2] sm:text-sm">
                   {dict.nav.menuTitle}
                 </p>
-                <p className="mt-1 text-sm text-[#EBF7ED]/85">{dict.nav.menuSubtitle}</p>
+                <p className="mt-1 hidden text-sm text-[#EBF7ED]/85 sm:block">{dict.nav.menuSubtitle}</p>
               </div>
 
               <nav aria-label={dict.nav.menuTitle}>
@@ -509,11 +509,11 @@ export function Header() {
                         <button
                           type="button"
                           onClick={() => handleRouteNav('/', ch.id)}
-                          className="group flex w-full cursor-pointer items-center justify-between gap-4 py-3 text-left transition-colors sm:py-4"
+                          className="group flex min-h-11 w-full cursor-pointer items-center justify-between gap-3 py-2 text-left transition-colors sm:gap-4 sm:py-4"
                         >
-                          <div className="flex items-baseline gap-4 sm:gap-7">
+                          <div className="flex items-baseline gap-3 sm:gap-7">
                             <span
-                              className={`tabular-nums text-sm font-bold sm:text-base ${
+                              className={`tabular-nums text-xs font-bold sm:text-base ${
                                 isActive
                                   ? 'text-[#34B04A]'
                                   : 'text-[#CCEBD2]/65 group-hover:text-[#34B04A]'
@@ -523,7 +523,7 @@ export function Header() {
                             </span>
                             <div>
                               <span
-                                className={`font-display block text-xl font-bold transition-colors sm:text-3xl ${
+                                className={`font-display block text-base font-bold transition-colors sm:text-3xl ${
                                   isActive
                                     ? 'text-white'
                                     : 'text-white/85 group-hover:text-white'
@@ -531,14 +531,14 @@ export function Header() {
                               >
                                 {lang === 'bn' ? ch.labelBn : ch.labelEn}
                               </span>
-                              <span className="mt-0.5 block text-xs text-[#CCEBD2] sm:text-sm">
+                              <span className="mt-0.5 hidden text-xs text-[#CCEBD2] sm:block sm:text-sm">
                                 {lang === 'bn' ? ch.subtitleBn : ch.subtitleEn}
                               </span>
                             </div>
                           </div>
 
-                          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/20 text-[#EBF7ED] transition-colors duration-150 group-hover:border-[#34B04A] group-hover:bg-[#34B04A] group-hover:text-[#231F20]">
-                            <ArrowUpRight className="h-4 w-4" />
+                          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-white/20 text-[#EBF7ED] transition-colors duration-150 group-hover:border-[#34B04A] group-hover:bg-[#34B04A] group-hover:text-[#231F20] sm:h-10 sm:w-10">
+                            <ArrowUpRight className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                           </span>
                         </button>
                       </li>
@@ -548,11 +548,11 @@ export function Header() {
               </nav>
 
               {/* Dedicated Subpage Cards Row (NFS / About / Contact) */}
-              <div className="mt-6 border-t border-white/15 pt-5">
-                <p className="text-sm font-semibold text-[#CCEBD2]">
+              <div className="mt-3 border-t border-white/15 pt-3 sm:mt-6 sm:pt-5">
+                <p className="text-xs font-semibold text-[#CCEBD2] sm:text-sm">
                   {dict.nav.subpagesHeading}
                 </p>
-                <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
+                <div className="mt-2 grid grid-cols-1 gap-1.5 sm:mt-3 sm:grid-cols-3 sm:gap-3">
                   {dict.nav.subpageLinks.map((page) => {
                     const isCurrent = route === page.route;
                     return (
@@ -561,21 +561,21 @@ export function Header() {
                         type="button"
                         onClick={() => handleRouteNav(page.route)}
                         aria-current={isCurrent ? 'page' : undefined}
-                        className={`group flex cursor-pointer items-center justify-between gap-3 rounded-2xl border p-4 text-left transition-colors ${
+                        className={`group flex min-h-10 cursor-pointer items-center justify-between gap-2.5 rounded-xl border px-3 py-2 text-left transition-colors sm:gap-3 sm:rounded-2xl sm:p-4 ${
                           isCurrent
                             ? 'border-[#34B04A] bg-[#1A4621] text-white'
                             : 'border-white/15 bg-white/[0.05] text-white hover:border-[#34B04A]/70 hover:bg-[#1A4621]/75'
                         }`}
                       >
                         <div className="min-w-0">
-                          <span className="font-display block text-base font-bold text-white">
+                          <span className="font-display block text-sm font-bold text-white sm:text-base">
                             {page.label}
                           </span>
-                          <span className="mt-0.5 block text-xs text-[#CCEBD2]">
+                          <span className="mt-0.5 hidden text-xs text-[#CCEBD2] sm:block">
                             {page.summary}
                           </span>
                         </div>
-                        <ArrowUpRight className="h-4 w-4 shrink-0 text-[#34B04A] transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                        <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-[#34B04A] transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 sm:h-4 sm:w-4" />
                       </button>
                     );
                   })}
@@ -584,19 +584,19 @@ export function Header() {
             </div>
 
             {/* Bottom Controls & Helplines */}
-            <div className="mx-auto w-full max-w-5xl space-y-4 border-t border-white/15 pt-4">
-              <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="mx-auto w-full max-w-5xl space-y-2.5 border-t border-white/15 pt-3 sm:space-y-4 sm:pt-4">
+              <div className="flex items-center justify-between gap-2.5 sm:flex-wrap sm:gap-3">
                 <button
                   type="button"
                   onClick={() => handleRouteNav('/', 'register')}
-                  className="inline-flex min-h-11 min-w-fit flex-1 cursor-pointer items-center justify-center gap-2 rounded-full bg-[#34B04A] px-6 py-2.5 text-sm font-bold text-[#231F20] transition-colors hover:bg-[#2C9E40] sm:flex-none"
+                  className="inline-flex min-h-10 min-w-fit flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-full bg-[#34B04A] px-5 py-2 text-xs font-bold text-[#231F20] transition-colors hover:bg-[#2C9E40] sm:min-h-11 sm:flex-none sm:gap-2 sm:px-6 sm:py-2.5 sm:text-sm"
                 >
                   <span>{dict.nav.cta}</span>
-                  <ArrowRight className="h-4 w-4" />
+                  <ArrowRight className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                 </button>
 
                 <div
-                  className="inline-flex items-center rounded-full border border-white/20 bg-white/10 p-1"
+                  className="inline-flex shrink-0 items-center rounded-full border border-white/20 bg-white/10 p-0.5 sm:p-1"
                   role="group"
                   aria-label={dict.nav.langToggleAria}
                 >
@@ -608,7 +608,7 @@ export function Header() {
                         type="button"
                         onClick={() => setLang(code)}
                         aria-pressed={active}
-                        className={`min-h-9 min-w-fit cursor-pointer rounded-full px-3.5 text-xs font-semibold transition-colors ${
+                        className={`min-h-8 min-w-fit cursor-pointer rounded-full px-3 text-[11px] font-semibold transition-colors sm:min-h-9 sm:px-3.5 sm:text-xs ${
                           active
                             ? 'bg-white text-[#1A4621]'
                             : 'text-[#EBF7ED] hover:text-white'
@@ -621,9 +621,9 @@ export function Header() {
                 </div>
               </div>
 
-              <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-[#CCEBD2]">
+              <div className="flex flex-wrap items-center justify-between gap-x-2.5 gap-y-1 text-[11px] text-[#CCEBD2] sm:gap-3 sm:text-xs">
                 <span>{dict.trustStrip.bankName}</span>
-                <div className="flex flex-wrap items-center gap-3">
+                <div className="flex flex-wrap items-center gap-2 sm:gap-3">
                   <a
                     href={`tel:${APP_CONFIG.helpline}`}
                     className="font-semibold text-white hover:text-[#34B04A]"
